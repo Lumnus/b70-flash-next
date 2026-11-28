@@ -1,57 +1,67 @@
 # b70-flash-next
 
-vLLM serving for **Intel Arc Pro B70** cards: Qwen3.8-Flash-Next on 4 and 2 cards, with dense or sparse attention, 8-bit or
-BF16 execution and an 8-bit KV cache. Everything runs from one engine tree. Each mode is a set of environment switches, so
-you can take the presets as they are or compose your own combination from the same tree.
+vLLM serving for **Intel Arc Pro B70** cards (Xe2, 32 GB each): Qwen3.8-Flash-Next on 4 and 2 cards, with dense or sparse attention and an INT8 KV cache on every preset, and Qwen3.6-35B-A3B and Qwen3.8-27B on 2 cards. Everything runs from one engine tree, the `l35` line on vLLM's `v0.34.1rc0` release cut. Each preset is a set of switches on that tree: take the presets as they are, or compose your own from the same switches.
+
+## Highlights
+
+1. **W4A8 on the cards.** The Flash-Next INT8 presets run the experts as int4 weights with int8 activations on an Xe2 W4A8 grouped GEMM. Attention, linear attention, the shared expert and the head run W8A8.
+2. **INT8 KV cache, per token and per head, on all six Flash-Next presets,** read natively by the decode and prefill kernels (no dequantised copy): 1,009,555 KV tokens on 4 cards at a 262,144-token context.
+3. **Sparse attention (QSA)** over the same INT8 KV, for long prompts.
+4. **DFlash2 speculative decoding**, 7 draft tokens, with an 8-bit drafter on the INT8 presets.
+5. **Runtime control:** KV size, expert tiers, EPLB, drafter tokens and scheduler change while the engine serves, one step at a time; the engine never retunes itself.
+6. **Repeatable sparse answers on request:** `VLLM_XPU_TOPK_DETERMINISTIC=1`, off by default.
 
 ## Presets
 
-Flash-Next, Intel AutoRound W4A16 weights, DFlash2 speculative decoding, 262,144-token context. Every number here: thinking off,
-temperature 0.7, total tok/s, best of two runs. 4 cards at 16 slots, 2 cards at 4 slots.
+Flash-Next, DFlash2, 262,144-token context, INT8 KV on every preset. Thinking off, temperature 0.7, total tok/s, 512 tokens out. 4 cards at 16 slots, 2 cards at 4.
 
-| preset | cards · slots | attention · execution · KV | decode, short prompt, 1 / 4 / 12 / 16 streams | decode, 2K prompt, 12 / 16 streams | prefill 32K / 128K | GPU KV (tokens) |
-|---|---|---|---|---|---|---|
-| **D8-7** | 4 · 16 | dense · INT8 · INT8 | 120 / 333 / 667 / 769 | 795 / **855** | **6,772** / 5,004 | 678,259 |
-| **D16e-7** | 4 · 16 | dense · BF16 · INT8 | 112 / 299 / 625 / 682 | 747 / 770 | 6,366 / 4,726 | 606,145 |
-| **D16-7** | 4 · 16 | dense · BF16 · BF16 | 114 / 306 / 628 / 698 | 748 / 775 | 6,358 / 4,718 | 386,060 |
-| **S8-7** | 4 · 16 | sparse · INT8 · INT8 | 115 / 320 / 650 / 741 | 726 / 784 | 6,000 / **5,583** | 631,240 |
-| **S16e-7** | 4 · 16 | sparse · BF16 · INT8 | 105 / 284 / 600 / 739 | 654 / 607 | 5,395 / 5,050 | 566,177 |
-| **S16-7** | 4 · 16 | sparse · BF16 · BF16 | 101 / 292 / 610 / 676 | 701 / 651 | 5,664 / 5,051 | 340,469 |
-| **D8-7** | 2 · 4 | dense · INT8 · INT8 | 69 / 136 / — / — | — | 2,860 / 2,418 | 474,109 |
-| **S8-7** | 2 · 4 | sparse · INT8 · INT8 | 69 / 133 / — / — | — | 2,834 / 2,892 | 559,191 |
+| preset | package | cards · slots | weights · attention · execution | decode, short prompt, 1 / 4 / 8 / 16 streams | decode, 2K prompt, 16 streams | decode, 16K prompt, 16 streams | **peak decode** (streams) | prefill 32K / 128K | GPU KV (tokens) |
+|---|---|---|---|---|---|---|---|---|---|
+| **D8-8** | `qfn4-l35d8d-8` | 4 · 16 | W4A8 · dense · INT8 | [SWEEP] | 895 | [SWEEP] | [SWEEP] | [SWEEP] | 1,009,555 |
+| **S8-8** | `qfn4-l35s8d-8` | 4 · 16 | W4A8 · sparse · INT8 | [SWEEP] | 843–845 | [SWEEP] | [SWEEP] | [SWEEP] | 931,145 |
+| **D16-8** | `qfn4-l35d16d-8` | 4 · 16 | W4A16 · dense · BF16 | [SWEEP] | [SWEEP] | [SWEEP] | [SWEEP] | [SWEEP] | 777,714 |
+| **S16-8** | `qfn4-l35s16d-8` | 4 · 16 | W4A16 · sparse · BF16 | [SWEEP] | [SWEEP] | [SWEEP] | [SWEEP] | [SWEEP] | 710,185 |
+| **D8-8** | `qfn2-l35d8d-8` | 2 · 4 | W4A8 · dense · INT8 | [SWEEP] | — (4 slots) | — | [SWEEP] | [SWEEP] | 1,124,891 |
+| **S8-8** | `qfn2-l35s8d-8` | 2 · 4 | W4A8 · sparse · INT8 | [SWEEP] | — (4 slots) | — | [SWEEP] | [SWEEP] | 621,994 |
 
-The names: D is dense and S sparse attention; 8 and 16 are the execution precision, INT8 or BF16; the `e` marks BF16 execution over an 8-bit KV cache. **D16-7 and S16-7 are the reference:** BF16 all the way, the straightforward choice if you don't want to experiment, with about 40 % less KV than their 8-bit-KV siblings.
+**Where it starts degrading** (D8-8, 4 cards; same harness, all streams started together):
 
-Non-English prompts can draw stray Chinese characters from this model. Every preset masks them at serving time, unless a system or user turn contains Chinese ([details](v0.32/models/qwen38-flash-next/meta.md#chinese-characters-on-non-english-prompts)).
+| prompt | peak total decode | reached at | per-stream decode falls below half of 1 stream at | queueing starts (TTFT p95 doubles) at |
+|---|---|---|---|---|
+| short | [SWEEP] | [SWEEP] streams | [SWEEP] streams | [SWEEP] streams |
+| 2K | [SWEEP] | [SWEEP] | [SWEEP] | [SWEEP] |
+| 16K | [SWEEP] | [SWEEP] | [SWEEP] | [SWEEP] |
 
-The 4-card presets keep the n-gram table in host RAM and use a 128 GiB KV tier. The 2-card presets read the table from NVMe and use a
-32 GiB KV tier per engine, so two of them run side by side on four cards. Dense is faster on short prompts and sparse overtakes it as the prompt grows. Code-shaped output at temperature 0, and how
-everything was measured: [model page](v0.32/models/qwen38-flash-next/meta.md).
+The names: D is dense and S sparse attention. 8 is INT8 execution on the W4A8 checkpoint; 16 is BF16 execution on Intel's W4A16 AutoRound weights. Every preset runs the INT8 KV cache. The INT8 presets need the W4A8 checkpoint ([model page](l35/models/qwen38-flash-next/meta.md#weights)); INT8 execution over the stock W4A16 weights is not part of this release. On 2 cards the release ships the W4A8 presets only: there the extra KV and the smaller weights decide.
+
+Non-English prompts can draw stray Chinese characters from this model. Every preset masks them at sampling time; the mask turns off when the user's own latest message is in Chinese or asks for it ([details](l35/models/qwen38-flash-next/meta.md#chinese-characters)).
+
+**Other models, 2 cards:**
+
+| model | cards · slots | decode, 1 stream, prose / code | 4 streams × 2K: decode / prefill | prefill 32K | GPU KV (tokens) |
+|---|---|---|---|---|---|
+| Qwen3.6-35B-A3B (Intel INT4 AutoRound, DFlash) | 2 · 16 | 148 / 419 | 675 / 7,409 | 10,921 | 1,136,433 |
+| Qwen3.8-27B (AutoRound INT4 run as W4A8, DFlash2) | 2 · 8 | 92 / 186 | 394 / 3,532 | 3,433 | 406,138 |
 
 ## Run
 
-Build the stack ([engine page](v0.32/README.md#build-and-run)), fetch the weights
-([model page](v0.32/models/qwen38-flash-next/meta.md#weights)), then:
+Build the stack ([engine page](l35/README.md#build-and-run)), fetch the weights ([model page](l35/models/qwen38-flash-next/meta.md#weights)), then:
 
 ```bash
-VENV=/opt/b70/venv v0.32/engine/serve.sh qwen38-flash-next preset-d8-7-4card
-VENV=/opt/b70/venv v0.32/engine/serve.sh qwen38-flash-next preset-s8-7-2card
+VENV=/opt/b70/venv VLLM_TREE=/opt/b70/vllm-l35 l35/engine/serve.sh qwen38-flash-next qfn4-l35d8d-8
+VENV=/opt/b70/venv VLLM_TREE=/opt/b70/vllm-l35 l35/engine/serve.sh qwen38-flash-next qfn2-l35s8d-8
 ```
 
 ## More
 
-1. [Engine page](v0.32/README.md): what the engine is, its patch series, build.
-2. [Model page](v0.32/models/qwen38-flash-next/meta.md): presets, numbers, how to compose other modes.
-3. [Qwen3.8-27B](v0.32/models/qwen38-27b/meta.md) and [Qwen3.6-35B-A3B](v0.32/models/qwen36-35b-a3b/meta.md) presets; the 1-card ones are measured on this release.
-4. [Switches](docs/switches.md) · [lessons learned](docs/lessons-learned.md) · [measurements](docs/measurements/README.md) · [kernels](docs/kernels.md) · [weights](docs/weights.md).
-5. [Changelog](CHANGELOG.md) · [provenance](PROVENANCE.md) · [upstream](docs/upstream.md) · [credits](docs/credits.md).
-6. The engine code: [github.com/Lumnus/vllm](https://github.com/Lumnus/vllm/tree/v0.32.0-b70.7), kernels:
-   [github.com/Lumnus/vllm-xpu-kernels](https://github.com/Lumnus/vllm-xpu-kernels/tree/b70/v0.1.16-b70.6).
+1. [Engine page](l35/README.md): the engine, its stack, build and run.
+2. [Model page](l35/models/qwen38-flash-next/meta.md): presets, every number and how it was measured, how to compose other modes. [Qwen3.6-35B-A3B](l35/models/qwen36-35b-a3b/meta.md) · [Qwen3.8-27B](l35/models/qwen38-27b/meta.md).
+3. [Release notes](RELEASE-NOTES-l35.md) · [known limits](l35/docs/known-limits.md) · [stack](l35/docs/stack.md) · [provenance](l35/PROVENANCE.md) · [changelog](CHANGELOG.md) · [credits](docs/credits.md).
+4. The engine code: [github.com/Lumnus/vllm](https://github.com/Lumnus/vllm/tree/l35), kernels: [github.com/Lumnus/vllm-xpu-kernels](https://github.com/Lumnus/vllm-xpu-kernels/tree/l35).
+5. The b70.7 kit (vLLM 0.32, [`v0.32/`](v0.32/README.md)) and the l34 reference branch stay where they are.
 
-Built on [vLLM](https://github.com/vllm-project/vllm) and [wu1ff's B70 chain](https://github.com/wu1ff/B70-LLM-Controller), with
-work from the people named in [credits](docs/credits.md).
+Built on [vLLM](https://github.com/vllm-project/vllm) and [vllm-xpu-kernels](https://github.com/vllm-project/vllm-xpu-kernels), on zhaohb's Qwen4Exp XPU branch and on [wu1ff's B70 chain](https://github.com/wu1ff/B70-LLM-Controller), with work from the people named in [credits](docs/credits.md).
 
 ## License
 
-Apache-2.0 (LICENSE). wu1ff's files and binaries keep their MIT license; the vLLM and vllm-xpu-kernels patches modify Apache-2.0
-code. Model weights are not included and keep their own licenses. See NOTICE.
+Apache-2.0 (LICENSE). The vLLM and vllm-xpu-kernels changes modify Apache-2.0 code; third-party PRs keep their authorship. Model weights are not included and keep their own licenses. See NOTICE.

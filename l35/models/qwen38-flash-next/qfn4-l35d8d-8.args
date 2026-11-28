@@ -1,0 +1,48 @@
+# qfn4-l35d8d-8.args — `vllm serve` flags of Qwen3.8-Flash-Next D8-8: W4A8 checkpoint, dense FlashAttention, INT8 execution, INT8 KV, 4 cards, 16 slots.
+# One flag and its value per line.
+# Run: l35/engine/serve.sh qwen38-flash-next qfn4-l35d8d-8
+--served-model-name qwen38-flash-next
+--host 0.0.0.0
+--port 8000
+--dtype bfloat16
+--tensor-parallel-size 4
+--enable-expert-parallel
+--max-model-len 262144
+# slots; the capture list is every multiple of 1+K = 8 up to slots x 8, then 256 / 512 / 1024
+--max-num-seqs 16
+--attention-config {"int8_prefill_dot":"sycl_qk_pv"}
+--enable-prompt-tokens-details
+--limit-mm-per-prompt {"image":2,"video":0}
+--enable-auto-tool-choice
+--tool-call-parser qwen3_xml
+--reasoning-parser qwen3
+# the checkpoint's template plus the thinking switch, relative to the kit root
+--chat-template l35/models/qwen38-flash-next/chat_template.jinja
+# 8-bit KV, per-token-head scales
+--kv-cache-dtype int8_per_token_head
+# prefill chunk
+--max-num-batched-tokens 6144
+--compilation-config {"cudagraph_mode":"FULL_AND_PIECEWISE","cudagraph_capture_sizes":[1,8,16,24,32,40,48,56,64,72,80,88,96,104,112,120,128,256,512,1024]}
+--cudagraph-metrics
+--per-request-spec-decode-metrics summary
+# prefix-cache states kept at every hybrid block of this many tokens
+--prefix-cache-retention-interval 1472
+# CPU KV tier, GiB of pinned host RAM split evenly over the ranks
+--kv-offloading-size 128
+--kv-offloading-backend native
+--speculative-config {"method":"dflash","model":"/models/qwen3.8-flash-next/DFlash2-w8a8","num_speculative_tokens":7,"draft_tensor_parallel_size":4,"draft_sample_method":"probabilistic","rejection_sample_method":"standard","attention_backend":"TRITON_ATTN"}
+--engram-config {"cpu_offload":true,"int8_table_path":"/models/qwen3.8-flash-next/int8-ple/ple_ngram_int8_rowscale.safetensors"}
+--attention-backend FLASH_ATTN
+# dense attention: the QSA indexer is not built
+--hf-overrides {"text_config": {"indexer_n_heads": null}}
+--quantization-config {"targets":{"re:.*lm_head$":"int8_per_channel","re:.*\\.mlp\\.experts$":{"activation":"int8_per_token"}}}
+# server default sampling; a request's own values win
+--override-generation-config {"temperature":0.7}
+# the transition that closes thinking when a request's thinking budget runs out
+--reasoning-config {"reasoning_end_str": "\n\nI have thought enough; time to answer.\n</think>\n\n"}
+--kv-cache-release-chunk-mib 2
+# EPLB observes and moves only when asked (runtime control); the placement is saved in state_path and restored at start
+--enable-eplb
+--eplb-config {"policy":"incremental","use_async":true,"max_moves_per_rank":8,"step_interval":2000000000,"window_size":1000,"communicator":"torch_gloo","log_balancedness":true,"log_balancedness_interval":100,"state_path":"/cache/eplb/qfn4-l35d8d-8.json"}
+# the vision tower lives in host RAM and moves to the cards after 2 uses in 10 minutes
+--mm-encoder-host-towers {"vision_tower": {"threads": 16, "residency": "dynamic", "promote_after": 2, "promote_window_s": 600, "demote_idle_s": 1800, "idle_location": "host", "host_available_floor_gib": 8}}

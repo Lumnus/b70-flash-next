@@ -1,0 +1,32 @@
+# preset-2card.args — `vllm serve` flags: Qwen3.6-35B-A3B, Intel INT4 AutoRound, DFlash 7 tokens, 2 cards, 16 slots. One flag and its value per line.
+# Run: l35/engine/serve.sh qwen36-35b-a3b preset-2card
+--served-model-name qwen36-35b-a3b
+--host 0.0.0.0
+--port 8000
+--dtype bfloat16
+--tensor-parallel-size 2
+# the share of each card the engine takes
+--gpu-memory-utilization 0.89
+--max-model-len 262144
+# prefill chunk
+--max-num-batched-tokens 4096
+# slots; the capture list is every multiple of 1+K = 8 up to slots x 8, then 256 / 512 / 1024
+--max-num-seqs 16
+# the text model only (the checkpoint's vision tower is not loaded)
+--language-model-only
+--compilation-config {"cudagraph_mode":"FULL_AND_PIECEWISE","cudagraph_capture_sizes":[1,8,16,24,32,40,48,56,64,72,80,88,96,104,112,120,128,256,512,1024]}
+--cudagraph-metrics
+--enable-auto-tool-choice
+--tool-call-parser qwen3_coder
+--reasoning-parser qwen3
+# the checkpoint's template plus the thinking switch, relative to the kit root
+--chat-template l35/models/qwen36-35b-a3b/chat_template.jinja
+# CPU KV tier, GiB of pinned host RAM split evenly over the ranks
+--kv-offloading-size 64
+--kv-offloading-backend native
+--speculative-config {"method":"dflash","model":"/models/qwen3.6-35b-a3b/DFlash","num_speculative_tokens":7,"draft_tensor_parallel_size":2,"draft_sample_method":"probabilistic","rejection_sample_method":"standard","attention_backend":"FLASH_ATTN"}
+--enable-prompt-tokens-details
+# server default sampling; a request's own values win
+--override-generation-config {"temperature": 0.6, "top_p": 0.95, "top_k": 20, "min_p": 0.0, "presence_penalty": 0.0}
+# the transition that closes thinking when a request's thinking budget runs out
+--reasoning-config {"reasoning_end_str": "\n\nI have thought enough; time to answer.\n</think>\n\n"}

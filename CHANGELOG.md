@@ -6,6 +6,17 @@ Versions are `<vLLM base>-b70.<N>`; N increases whenever the patch series change
 
 Nothing yet.
 
+## l35 — the l35 line on vLLM `v0.34.1rc0`: W4A8, INT8 KV on every preset, six Flash-Next presets
+
+- **Engine:** `Lumnus/vllm` `l35` `8dd2a034e8` (upstream `v0.34.1rc0` + zhaohb's Qwen4Exp XPU branch + the carried PRs + our
+  changes + vllm #70068), run from the source tree. Kernels: `Lumnus/vllm-xpu-kernels` `l35` `999c6dedaf`, wheel
+  `0.1.18.dev0+l35.k35d.5c6cadd79`. Triton `3.9.1+gitcfbcbc60.l35`. compute-runtime 26.40.40196.8 + IGC 2.42.6.
+- **Presets** in [`l35/`](l35/README.md): `qfn4-l35d8d-8`, `qfn4-l35s8d-8`, `qfn4-l35d16d-8`, `qfn4-l35s16d-8` on 4 cards at 16
+  slots, `qfn2-l35d8d-8`, `qfn2-l35s8d-8` on 2 cards at 4 slots; INT8 KV on all six. D8-8 on 4 cards: 895 tok/s decode at
+  16 streams × 2K, 1,009,555 KV tokens ([model page](l35/models/qwen38-flash-next/meta.md)).
+- **Qwen3.6-35B-A3B and Qwen3.8-27B:** 2-card presets on the l35 engine.
+- Release notes: [RELEASE-NOTES-l35.md](RELEASE-NOTES-l35.md).
+
 ## 0.32.0-b70.7 — 2026-11-04: Han mask, prefill scratch off, 16 slots, the `-7` presets
 
 - **Engine: fork tag `v0.32.0-b70.7`** (`252441f609`, tree `24299f35f8`), b70.6's engine + 2 commits, 53 in `vllm-v6/`:
