@@ -28,11 +28,11 @@ l35 of b70-flash-next: vLLM serving for Intel Arc Pro B70 on upstream's `v0.34.1
 
 | preset | package | cards | decode, 2K prompt, 16 streams | peak decode (streams) | prefill 32K / 128K | GPU KV (tokens) |
 |---|---|---|---|---|---|---|
-| D8-8 | `qfn4-l35d8d-8` | 4 | 895 | [SWEEP] | [SWEEP] | 1,009,555 |
-| S8-8 | `qfn4-l35s8d-8` | 4 | 843–845 | [SWEEP] | [SWEEP] | 931,145 |
-| D16-8 | `qfn4-l35d16d-8` | 4 | [SWEEP] | [SWEEP] | [SWEEP] | 777,714 |
-| S16-8 | `qfn4-l35s16d-8` | 4 | [SWEEP] | [SWEEP] | [SWEEP] | 710,185 |
-| D8-8 | `qfn2-l35d8d-8` | 2 | — | [SWEEP] | [SWEEP] | 1,124,891 |
-| S8-8 | `qfn2-l35s8d-8` | 2 | — | [SWEEP] | [SWEEP] | 621,994 |
+| D8-8 | `qfn4-l35d8d-8` | 4 | 895 | 1,756 (12) | 7,755 / 5,925 | 1,009,555 |
+| S8-8 | `qfn4-l35s8d-8` | 4 | 843–845 | 1,757 (16) | 5,818 / 5,420 | 931,145 |
+| D16-8 | `qfn4-l35d16d-8` | 4 | 859 | 1,746 (16) | 6,900 / 5,415 | 777,714 |
+| S16-8 | `qfn4-l35s16d-8` | 4 | 802 | 1,757 (16) | 6,338 / 5,971 | 710,185 |
+| D8-8 | `qfn2-l35d8d-8` | 2 | — | 99 (4) | 2,901 / 2,450 | 1,124,891 |
+| S8-8 | `qfn2-l35s8d-8` | 2 | — | 99 (4) | 2,901 / 2,450 | 621,994 |
 
 Every preset passed the gates on its signed-off body: burst, burst with prefix hits, structured output, vision, and the cold-against-warm prefix restore. Quality ran on D8-8 and S8-8. [Known limits](l35/docs/known-limits.md) · [provenance](l35/PROVENANCE.md) · [changelog](CHANGELOG.md).

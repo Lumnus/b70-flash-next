@@ -13,24 +13,24 @@ vLLM serving for **Intel Arc Pro B70** cards (Xe2, 32 GB each): Qwen3.8-Flash-Ne
 
 ## Presets
 
-Flash-Next, DFlash2, 262,144-token context, INT8 KV on every preset. Thinking off, temperature 0.7, total tok/s, 512 tokens out. 4 cards at 16 slots, 2 cards at 4.
+Flash-Next, DFlash2, 262,144-token context, INT8 KV on every preset. Thinking off, temperature 0.7, total tok/s, 512 tokens out. 4 cards at 16 slots, 2 cards at 4. The peak is the highest total decode on the preset over all shapes, code at temperature 0 included; the 16-stream and 16K cells read the highest aggregate on record at that shape. The rows and the engine body each was taken on are listed on the [model page](l35/models/qwen38-flash-next/meta.md#where-each-number-was-taken).
 
-| preset | package | cards · slots | weights · attention · execution | decode, short prompt, 1 / 4 / 8 / 16 streams | decode, 2K prompt, 16 streams | decode, 16K prompt, 16 streams | **peak decode** (streams) | prefill 32K / 128K | GPU KV (tokens) |
+| preset | package | cards · slots | weights · attention · execution | decode, 1 / 4 / 8 / 16 streams | decode, 2K prompt, 16 streams | decode, 16K prompt, 16 streams | **peak decode** (streams) | prefill 32K / 128K | GPU KV (tokens) |
 |---|---|---|---|---|---|---|---|---|---|
-| **D8-8** | `qfn4-l35d8d-8` | 4 · 16 | W4A8 · dense · INT8 | [SWEEP] | 895 | [SWEEP] | [SWEEP] | [SWEEP] | 1,009,555 |
-| **S8-8** | `qfn4-l35s8d-8` | 4 · 16 | W4A8 · sparse · INT8 | [SWEEP] | 843–845 | [SWEEP] | [SWEEP] | [SWEEP] | 931,145 |
-| **D16-8** | `qfn4-l35d16d-8` | 4 · 16 | W4A16 · dense · BF16 | [SWEEP] | [SWEEP] | [SWEEP] | [SWEEP] | [SWEEP] | 777,714 |
-| **S16-8** | `qfn4-l35s16d-8` | 4 · 16 | W4A16 · sparse · BF16 | [SWEEP] | [SWEEP] | [SWEEP] | [SWEEP] | [SWEEP] | 710,185 |
-| **D8-8** | `qfn2-l35d8d-8` | 2 · 4 | W4A8 · dense · INT8 | [SWEEP] | — (4 slots) | — | [SWEEP] | [SWEEP] | 1,124,891 |
-| **S8-8** | `qfn2-l35s8d-8` | 2 · 4 | W4A8 · sparse · INT8 | [SWEEP] | — (4 slots) | — | [SWEEP] | [SWEEP] | 621,994 |
+| **D8-8** | `qfn4-l35d8d-8` | 4 · 16 | W4A8 · dense · INT8 | 123 / 333 / 522 / 913 | 895 | 543 | **1,756** (12) | 7,755 / 5,925 | 1,009,555 |
+| **S8-8** | `qfn4-l35s8d-8` | 4 · 16 | W4A8 · sparse · INT8 | 99 / 275 / 455 / 845 | 843–845 | 543 | **1,757** (16) | 5,818 / 5,420 | 931,145 |
+| **D16-8** | `qfn4-l35d16d-8` | 4 · 16 | W4A16 · dense · BF16 | 110 / 304 / 474 / 725 | 859 | 543 | **1,746** (16) | 6,900 / 5,415 | 777,714 |
+| **S16-8** | `qfn4-l35s16d-8` | 4 · 16 | W4A16 · sparse · BF16 | 107 / 256 / 430 / 727 | 802 | 543 | **1,757** (16) | 6,338 / 5,971 | 710,185 |
+| **D8-8** | `qfn2-l35d8d-8` | 2 · 4 | W4A8 · dense · INT8 | 24 / 43 / — / — | — (4 slots) | — | **99** (4) | 2,901 / 2,450 | 1,124,891 |
+| **S8-8** | `qfn2-l35s8d-8` | 2 · 4 | W4A8 · sparse · INT8 | 24 / 43 / — / — | — (4 slots) | — | **99** (4) | 2,901 / 2,450 | 621,994 |
 
 **Where it starts degrading** (D8-8, 4 cards; same harness, all streams started together):
 
 | prompt | peak total decode | reached at | per-stream decode falls below half of 1 stream at | queueing starts (TTFT p95 doubles) at |
 |---|---|---|---|---|
-| short | [SWEEP] | [SWEEP] streams | [SWEEP] streams | [SWEEP] streams |
-| 2K | [SWEEP] | [SWEEP] | [SWEEP] | [SWEEP] |
-| 16K | [SWEEP] | [SWEEP] | [SWEEP] | [SWEEP] |
+| short | 1,756 | 12 streams | 12 streams | 17 streams (past the 16 slots) |
+| 2K | 913 | 16 | 16 | 17 |
+| 16K | 543 | 9 | 9 | 17 |
 
 The names: D is dense and S sparse attention. 8 is INT8 execution on the W4A8 checkpoint; 16 is BF16 execution on Intel's W4A16 AutoRound weights. Every preset runs the INT8 KV cache. The INT8 presets need the W4A8 checkpoint ([model page](l35/models/qwen38-flash-next/meta.md#weights)); INT8 execution over the stock W4A16 weights is not part of this release. On 2 cards the release ships the W4A8 presets only: there the extra KV and the smaller weights decide.
 

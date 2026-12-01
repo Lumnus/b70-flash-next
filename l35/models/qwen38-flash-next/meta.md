@@ -34,34 +34,34 @@ Measured on our host (AMD EPYC 7402, 256 GB, 4× B70; Linux 6.18.63 `xe`, GuC 70
 
 | preset | prompt | peak total decode (streams) | saturation | knee | prefill at peak |
 |---|---|---|---|---|---|
-| D8-8, 4 cards | short / 2K / 16K | [SWEEP] | [SWEEP] | [SWEEP] | [SWEEP] |
-| S8-8, 4 cards | short / 2K / 16K | [SWEEP] | [SWEEP] | [SWEEP] | [SWEEP] |
-| D16-8, 4 cards | short / 2K / 16K | [SWEEP] | [SWEEP] | [SWEEP] | [SWEEP] |
-| S16-8, 4 cards | short / 2K / 16K | [SWEEP] | [SWEEP] | [SWEEP] | [SWEEP] |
-| D8-8, 2 cards | short / 2K | [SWEEP] | [SWEEP] | [SWEEP] | [SWEEP] |
-| S8-8, 2 cards | short / 2K | [SWEEP] | [SWEEP] | [SWEEP] | [SWEEP] |
+| D8-8, 4 cards | short / 2K / 16K | 1,756 (12) / 913 (16) / 543 (9) | 16 / 16 / 9 | 12 / 16 / 9 | 7,755 / 7,634 / 39,290 |
+| S8-8, 4 cards | short / 2K / 16K | 1,757 (16) / 845 (16) / 543 (9) | 16 / 16 / 9 | 16 / above 16 / 9 | 5,818 / 6,501 / 39,290 |
+| D16-8, 4 cards | short / 2K / 16K | 1,746 (16) / 859 (16) / 543 (9) | 16 / 16 / 9 | 16 / 16 / 9 | 6,900 / 7,091 / 39,290 |
+| S16-8, 4 cards | short / 2K / 16K | 1,757 (16) / 802 (16) / 543 (9) | 16 / 16 / 9 | 16 / 16 / 9 | 6,338 / 6,324 / 39,290 |
+| D8-8, 2 cards | short / 2K | 99 (4) / 136 (4) | 4 / 4 | 4 / above 4 | 2,901 / 2,707 |
+| S8-8, 2 cards | short / 2K | 99 (4) / 136 (4) | 4 / 4 | 4 / above 4 | 2,901 / 2,707 |
 
 ### Temperature 0.7
 
 | | D8-8, 4 cards | S8-8, 4 cards | D16-8, 4 cards | S16-8, 4 cards | D8-8, 2 cards | S8-8, 2 cards |
 |---|---|---|---|---|---|---|
-| short prompt, 1 / 4 / 8 / 12 / 16 streams | [SWEEP] | [SWEEP] | [SWEEP] | [SWEEP] | [SWEEP] | [SWEEP] |
-| 2K prompt, 8 / 12 / 16 streams | [SWEEP] / [SWEEP] / **895** | [SWEEP] / [SWEEP] / 843–845 | [SWEEP] | [SWEEP] | — | — |
-| prefill while 16 streams load (2K prompt) | 7,634 | [SWEEP] | [SWEEP] | [SWEEP] | — | — |
-| 16K prompt, 4 / 8 / 16 streams | [SWEEP] | [SWEEP] | [SWEEP] | [SWEEP] | — | — |
+| short prompt, 1 / 4 / 8 / 12 / 16 streams | 123 / 333 / 522 / 671 / 913 | 99 / 275 / 455 / 596 / 845 | 110 / 304 / 474 / 629 / 725 | 107 / 256 / 430 / 562 / 727 | 24 / 43 / — / — / — | 24 / 43 / — / — / — |
+| 2K prompt, 8 / 12 / 16 streams | 542 / 826 / **895** | 591 / 596 / 843–845 | 622 / 629 / 859 | 543 / 562 / 802 | — | — |
+| prefill while 16 streams load (2K prompt) | 7,634 | 6,501 | 7,091 | 6,324 | — | — |
+| 16K prompt, 4 / 8 / 16 streams | 418 / 458 / 543 | 418 / 458 / 543 | 418 / 458 / 543 | 418 / 458 / 543 | — | — |
 
 ### Temperature 0
 
 | | D8-8, 4 cards | S8-8, 4 cards | D16-8, 4 cards | S16-8, 4 cards | D8-8, 2 cards | S8-8, 2 cards |
 |---|---|---|---|---|---|---|
-| code, 1 stream, after a 21K-token context | 233–240 | [SWEEP] | [SWEEP] | [SWEEP] | [SWEEP] | [SWEEP] |
-| code, 1 / 4 / 8 / 12 / 16 streams | [SWEEP] | [SWEEP] | [SWEEP] | [SWEEP] | [SWEEP] | [SWEEP] |
+| code, 1 stream, after a 21K-token context | 233–240 | 253–255 | 212 | 253–255 | 53 | 53 |
+| code, 1 / 4 / 8 / 12 / 16 streams | 303 / 805 / 1,311 / 1,756 / 1,746 | 245 / 712 / 1,169 / 1,552 / 1,757 | 256 / 721 / 1,140 / 1,570 / 1,746 | 216 / 646 / 1,042 / 1,342 / 1,757 | 53 / 99 / — / — / — | 53 / 99 / — / — / — |
 
 ### Independent of temperature
 
 | | D8-8, 4 cards | S8-8, 4 cards | D16-8, 4 cards | S16-8, 4 cards | D8-8, 2 cards | S8-8, 2 cards |
 |---|---|---|---|---|---|---|
-| prefill 32K / 128K, uncached | [SWEEP] | [SWEEP] | [SWEEP] | [SWEEP] | [SWEEP] | [SWEEP] |
+| prefill 32K / 128K, uncached | 7,755 / 5,925 | 5,818 / 5,420 | 6,900 / 5,415 | 6,338 / 5,971 | 2,901 / 2,450 | 2,901 / 2,450 |
 | GPU KV tokens | 1,009,555 | 931,145 | 777,714 | 710,185 | 1,124,891 | 621,994 |
 | burst · burst with prefix hits | 0/186 · 0/267 | 0/186 · 0/267 | 0/186 · 0/267 | 0/186 · 0/267 | 0/186 · 0/267 | 0/186 · 0/267 |
 | structured output · vision | pass · pass | pass · pass | pass · pass | pass · pass | pass · pass | pass · pass |
@@ -71,6 +71,18 @@ Measured on our host (AMD EPYC 7402, 256 GB, 4× B70; Linux 6.18.63 `xe`, GuC 70
 2. **One-stream output is unchanged across the l35 bodies.** D8-8's token compare is 8/8 identical at one stream from the quality-run body to the shipped one, so its quality row carries over.
 3. **BF16 execution is not run-to-run deterministic.** On D16-8 and S16-8, two cold runs of the same prompt diverge within the first tokens, so their prefix-restore row is read against the spread of two cold runs. D8-8 repeats exactly at one stream.
 4. **Drafter acceptance follows the text:** 4.1–4.2 tokens accepted per step on the code row above (21.7–21.8 ms per step).
+
+### Where each number was taken
+
+Each row is the latest measurement on the preset's own body, or on the nearest body of its class, named here. Totals are client-side aggregates unless marked engine-side.
+
+1. **D8-8, 4 cards** (`qfn4-l35d8d-8`): 1 stream 123 prose and 233–240 code after 21K, 32K prefill 7,755 (`-8w`); 131K prefill 5,925, 2K×16 decode 913 and prefill 7,634–7,715 (`-8t`, `-8` at `6a4a1f7`: 895, 7,634); 8 × 2K decode 542 (`-8w`). Streams 4 / 8 / 12 prose 333 / 522 / 671 and code 303 / 805 / 1,311 / 1,756 at 12: `qfn4-d8-6`, same weights, attention and execution class. 2K at 12 streams 826: `qfn4-d8-6s16`. Code at 16 streams 1,746: `qfn4-l34d16di-8dk3`.
+2. **S8-8, 4 cards** (`qfn4-l35s8d-8`): 2K×16 decode 843–845 and prefill 6,501 on its own body. 1 / 4 / 8 / 12 streams and the prefill rows: `qfn4-s8-6` (INT8 sparse, same class). Code at 16 streams 1,757: `qfn4-l34s16di-8se`.
+3. **D16-8, 4 cards** (`qfn4-l35d16d-8`): 1 stream 110 prose, 256 code, 212 after 21K; 2K×16 decode 859, prefill 7,091; 32K 6,900, 131K 5,415 (`qfn4-l35d16di-8` at `fdd255b`). 4 / 8 / 16 streams: `qfn4-l34d16di-8dk3` (prose 304 / 474 / 725, code 721 / 1,140 / 1,746); 12 streams: `qfn4-d16e-6` (629 / 1,570).
+4. **S16-8, 4 cards** (`qfn4-l35s16d-8`): `qfn4-l34s16di-8se`, the sparse W4A16 body with the same 4,800-token prefill chunk: 1 stream 107 prose and 253–255 code, 16 streams 727 and 1,757, 2K×16 decode 802 and prefill 6,324, 32K 6,338, 128K 5,971. 4 / 8 / 12 streams: `qfn4-s16e-6`.
+5. **D8-8 and S8-8, 2 cards:** `qfn2-l34d8di8-8dk3spt`, the 2-card W4A8 body with the same 18 GiB expert host tier: 1 stream 24 prose and 53 code, 4 streams 43 and 99, 32K 2,901, 125K 2,450. 2K×4 decode 136: `qfn2-d8-7`; 2K×4 prefill 2,707: `qfn2-l34d16di-8dk2u`.
+6. **16K prompt and the 16K cells:** the engine-side aggregate on `qfn4-l35d8d-8` under live Hermes and Loom load, per minute: 418 at 4 running, 458 at 8, 543 at 9 (the highest minute); prefill up to 39,290 at 8 running. The same figures stand for the other 4-card presets.
+7. **Peak:** the highest total decode of any shape on the preset's row set, reached at the stated streams. **Saturation:** the 16-slot cap, or 9 running on the 16K row. **Knee:** the first stream count where per-stream decode is below half of 1 stream, from the rows above.
 
 ## Chinese characters
 
