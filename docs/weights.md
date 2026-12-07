@@ -2,9 +2,9 @@
 
 This page is about the 0.30 and 0.32 lines. The l35 line (b70.8) serves two further checkpoints and three drafters; the INT8 presets do not use Intel's W4A16 weights:
 
-1. **`Qwen3.8-Flash-Next-W4A8-AutoRound`** (the INT8 Flash-Next presets): Qwen3.8-Flash-Next (`Qwen/Qwen3.8-Flash-Next`, revision `de4b8e4`) with AutoRound-calibrated W4A8 experts, W8A8 dense layers and an INT8 head. Download: PENDING (Hugging Face upload). [Model page](../l35/models/qwen38-flash-next/meta.md#weights).
+1. **`Qwen3.8-Flash-Next-W4A8-AutoRound`** (the INT8 Flash-Next presets): Qwen3.8-Flash-Next (`Qwen/Qwen3.8-Flash-Next`, revision `de4b8e4`) with AutoRound-calibrated W4A8 experts, W8A8 dense layers and an INT8 head. [Model page](../l35/models/qwen38-flash-next/meta.md#weights).
 2. **Intel AutoRound W4A16** (`Intel/Qwen3.8-Flash-Next-W4A16-AutoRound` @ `4c67bf68`): the 16 presets, as below.
-3. **The Qwen4-35B-A3B W4A8 AutoRound-200 checkpoint** (`W4A8-AutoRound-200` in the presets): INT4 experts, INT8 everywhere else except the BF16 parts named on its [model page](../l35/models/qwen4-35b-a3b/meta.md); served with an INT8 PLE table (21,120,477,464 B). Download: PENDING (Hugging Face upload).
+3. **The Qwen4-35B-A3B W4A8 AutoRound-200 checkpoint** (`W4A8-AutoRound-200` in the presets): INT4 experts, INT8 everywhere else except the BF16 parts named on its [model page](../l35/models/qwen4-35b-a3b/meta.md); served with an INT8 PLE table (21,120,477,464 B).
 4. **Drafters:** `incoai/Qwen3.8-Flash-Next-DFlash2` @ `a22a1744` (BF16, and the W8A8 form the INT8 presets use); RadixArk's Qwen4 DFlash2 (`cb9d9b2`), W8A8, for the Qwen4 presets; `incoai/Qwen3.8-27B-DFlash2` and `z-lab/Qwen3.6-35B-A3B-DFlash` for the two older models.
 
 Three 4-bit checkpoints of Qwen3.8-Flash-Next run on the engine. We serve and recommend Intel's AutoRound build: it is the

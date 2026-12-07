@@ -4,8 +4,8 @@ vLLM's `v0.35.0rc2` with zhaohb's Qwen4Exp XPU branch, the carried upstream PRs 
 
 | part | source | commit |
 |---|---|---|
-| vLLM | [`Lumnus/vllm`](https://github.com/Lumnus/vllm/tree/l35) branch `l35` | `34534f032eea523ff28ea63bc28bd19762845023` (version string `dev+b70.l35.g34534f032e`; the numbers on the model pages were taken on its parent `8b5c7c4e0fab0a93c586d261d0a8dee2b340432a`, see [provenance](PROVENANCE.md)). PENDING (the `l35` branch moves to this commit at the cut) |
-| vllm-xpu-kernels | [`Lumnus/vllm-xpu-kernels`](https://github.com/Lumnus/vllm-xpu-kernels/tree/l35) branch `l35` | `611481e14f119481ee40965888b81a5197fe8d38`, wheel `0.1.18+l35.k35h.611481e14`. PENDING (the branch moves at the cut) |
+| vLLM | [`Lumnus/vllm`](https://github.com/Lumnus/vllm/tree/l35) branch `l35` | `34534f032eea523ff28ea63bc28bd19762845023` (version string `dev+b70.l35.g34534f032e`, see [provenance](PROVENANCE.md)) |
+| vllm-xpu-kernels | [`Lumnus/vllm-xpu-kernels`](https://github.com/Lumnus/vllm-xpu-kernels/tree/l35) branch `l35` | `611481e14f119481ee40965888b81a5197fe8d38`, wheel `0.1.18+l35.k35h.611481e14` |
 | SYCL templates | [intel/sycl-tla](https://github.com/intel/sycl-tla) | `3091ee426b39e870c0f5f7499cbb24678b5a86aa` |
 
 Tested host: AMD EPYC 7402, 256 GB RAM, NVMe, 4× B70. Versions and hashes of every piece: [stack](docs/stack.md).

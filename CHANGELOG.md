@@ -6,16 +6,16 @@ Versions are `<vLLM base>-b70.<N>`; N increases whenever the patch series change
 
 Nothing yet.
 
-## 0.35.0rc2-b70.8 — PENDING (cut date): the l35 line on vLLM `v0.35.0rc2`, composed W4A8 body, Qwen4-35B-A3B
+## 0.35.0rc2-b70.8: the l35 line on vLLM `v0.35.0rc2`, composed W4A8 body, Qwen4-35B-A3B
 
-- **Engine:** `Lumnus/vllm` branch `b70/v0.35.0rc2-b70.8` at `34534f032e` (PENDING: full sha and tag at the cut), upstream `v0.35.0rc2` + zhaohb's Qwen4Exp XPU branch + the carried PRs + our changes + vllm #70068, run from the source tree. Kernels: `Lumnus/vllm-xpu-kernels` branch `b70/v0.1.18-b70.8` at `611481e14f`, wheel `0.1.18+l35.k35h.611481e14`. Triton `3.9.1+gitcfbcbc60.l35`. compute-runtime 26.40.40196.8 + IGC 2.42.6.
-- **Base:** vLLM `v0.34.1rc0` to `v0.35.0rc2` (10 commits between the l35 pack's last merge and the rc2 merge touch no XPU decode, sampling, spec-decode or MoE file). PENDING (the list of upstream fixes carried since the l35 pack).
+- **Engine:** `Lumnus/vllm` branch `b70/v0.35.0rc2-b70.8` at `34534f032eea523ff28ea63bc28bd19762845023`, upstream `v0.35.0rc2` + zhaohb's Qwen4Exp XPU branch + the carried PRs + our changes + vllm #70068, run from the source tree. Kernels: `Lumnus/vllm-xpu-kernels` branch `b70/v0.1.18-b70.8` at `611481e14f`, wheel `0.1.18+l35.k35h.611481e14`. Triton `3.9.1+gitcfbcbc60.l35`. compute-runtime 26.40.40196.8 + IGC 2.42.6.
+- **Base:** vLLM `v0.34.1rc0` to `v0.35.0rc2` (10 commits between the l35 pack's last merge and the rc2 merge touch no XPU decode, sampling, spec-decode or MoE file).
 - **Kernels:** the W4A8 MoE persistent workspace (`VLLM_XPU_MOE_W4A8_WORKSPACE`, default 1); Intel's KV cache-op fixes (#749, #754); the QSA prefill union kernel and attn2 prefill tiling, off by default.
 - **Engine, sparse path:** the QSA attn2 partials workspace is bounded to 512-row launches and reserved by the memory profile; S8-8 and S16-8 hold 2.3 % and 5.5 % fewer KV tokens than the l35 pack and no longer risk the first long prefill.
 - **Engine, serving:** `reasoning_effort: ultra` accepted by the request Literal on the release tree `34534f032e` (Qwen3.8-Flash-Next's template maps it like `max`, both to `xhigh`; Qwen4-35B-A3B's own tree `8b5c7c4e0f` still refuses it with 400 until the same fix lands there, then its encoder maps it to `xhigh`); the extensible KV cache keeps the torch budget across a weight-update release; the DFlash2 drafter taps the next layer's attention input for SGLang-trained drafters (Qwen4-35B-A3B).
-- **Presets** in [`l35/`](l35/README.md): `qfn4-l35d8d-8`, `qfn4-l35s8d-8`, `qfn4-l35d16d-8`, `qfn4-l35s16d-8` and the host-tower variant `qfn4-l35s16d-8cz2` on 4 cards at 16 slots, `qfn2-l35d8d-8`, `qfn2-l35s8d-8` on 2 cards at 4 slots, and the one-card demo `qfn1-l35d8d-8cz0`; INT8 KV on all of them. The W4A8 checkpoint is `Qwen3.8-Flash-Next-W4A8-AutoRound` (the l35 pack called it `W4A8`). D8-8 on 4 cards: 898.4 tok/s decode at 16 streams × 2K, 1,003,328 KV tokens ([model page](l35/models/qwen38-flash-next/meta.md)). `VLLM_XPU_HC_DOWN_FOLD` is set only where the final definition sets it (S8-8 on 4 cards, the Qwen4 presets).
-- **Qwen3.6-35B-A3B and Qwen3.8-27B:** 2-card presets on this body, cards 1 and 2 at port 8001, vision on (boot checks: 27B KV 368,319, 35B KV 1,028,942). PENDING (speed numbers).
-- **Qwen4-35B-A3B:** [model page](l35/models/qwen4-35b-a3b/meta.md), W4A8 AutoRound-200, supported dense and sparse on 2 cards and on one: `q4m2-l35d8d-8`, `q4m1-l35d8d-8`, `q4m2-l35s8d-8`, `q4m1-l35s8d-8` (the 1-card sparse preset is a fallback). PENDING (the weights link).
+- **Presets** in [`l35/`](l35/README.md): `qfn4-l35d8d-8`, `qfn4-l35s8d-8`, `qfn4-l35d16d-8`, `qfn4-l35s16d-8` and the vision-on-CPU variant `qfn4-l35s16d-8h` on 4 cards at 16 slots, `qfn2-l35d8d-8`, `qfn2-l35s8d-8` on 2 cards at 4 slots, and the one-card demo `qfn1-l35d8d-8`; INT8 KV on all of them. The W4A8 checkpoint is `Qwen3.8-Flash-Next-W4A8-AutoRound` (the l35 pack called it `W4A8`). D8-8 on 4 cards: up to 1,869.9 tok/s, 1,003,328 KV tokens ([model page](l35/models/qwen38-flash-next/meta.md)). `VLLM_XPU_HC_DOWN_FOLD` is set only where the final definition sets it (S8-8 on 4 cards, the Qwen4 presets).
+- **Qwen3.6-35B-A3B and Qwen3.8-27B:** 2-card presets on this body, cards 1 and 2 at port 8001, vision on (27B KV 368,319, 35B KV 1,028,942).
+- **Qwen4-35B-A3B:** [model page](l35/models/qwen4-35b-a3b/meta.md), W4A8 AutoRound-200, supported dense and sparse on 2 cards and on one: `q4m2-l35d8d-8`, `q4m1-l35d8d-8`, `q4m2-l35s8d-8`, `q4m1-l35s8d-8` (the 1-card sparse preset is a fallback).
 - Release notes: [RELEASE-NOTES-b70.8.md](RELEASE-NOTES-b70.8.md).
 
 ## l35 — the l35 line on vLLM `v0.34.1rc0`: W4A8, INT8 KV on every preset, six Flash-Next presets
@@ -182,7 +182,7 @@ One release (no intermediate b70.4 builds were published).
 The dense series (`v0.32/patches/vllm/`, 49 patches, fork tag `v0.32.0-b70.1`) is unchanged.
 
 - **Sparse (QSA) code.** `v0.32/patches/vllm-qsa/` grows from 26 to 32 patches (0027–0032), authored `Lumnus`; fork commit
-  `be6a6e7d33`, kept as `archive/lumnus-vllm/b70/v0.32.0-qsa-release` in the private archive `lumnus/vllm-crusher` (not
+  `be6a6e7d33`, kept as `archive/lumnus-vllm/b70/v0.32.0-qsa-release` in the private archive `lumnus/vllm-archive` (not
   public); `v0.32/scripts/check-series.sh --qsa` checks it. The
   deterministic top-k (`native_det`) repairs ties without a host synchronisation and without a full-width sort (0027), as a
   fused Triton select (0031, `B70_QSA_TOPK_SELECT_IMPL=triton`); the faster scorer launch configurations from the sweeps
@@ -229,7 +229,7 @@ Repository change shipped in this release:
 The sparse variant:
 
 - **Code.** `v0.32/patches/vllm-qsa/`: 26 patches on top of the dense series, authored `Lumnus` (0001 is the
-  vllm-project/vllm#60602 cherry-pick). Fork commit `4acd39891b`, kept as `archive/lumnus-vllm/b70/v0.32.0-qsa-release` in the private archive `lumnus/vllm-crusher` (not public).
+  vllm-project/vllm#60602 cherry-pick). Fork commit `4acd39891b`, kept as `archive/lumnus-vllm/b70/v0.32.0-qsa-release` in the private archive `lumnus/vllm-archive` (not public).
   `v0.32/scripts/check-series.sh --qsa` checks the directory against it. QSA on XPU: block top-k, sparse GQA and
   side-cache kernels, fused prepare, `attn2` (a Triton sparse-attention kernel with no register spills on Xe2), a
   deterministic native top-k (`native_det`), a launch-override hook and sweep tools, 148 side-cache state-contract
@@ -344,7 +344,7 @@ and flags is the alternative; a multi-day stability run of it started on 2026-10
 **One branch, the model as a parameter.** Source: fork branch `b70/v0.30.0-stable`, tag `v0.30.0-b70.2` (35 commits on
 v0.30.0 `ced6857a`: 33 patch files + 3 test files). It consolidates the two working lines we tested on
 (`b70/v0.30.0-mtp0020` for AWQ, `b70/v0.30.0-intel` for Intel; both now kept under `archive/lumnus-vllm/` in the private
-archive `lumnus/vllm-crusher`, not public) into one, with one copy of each fix (B70-0030 on the AWQ
+archive `lumnus/vllm-archive`, not public) into one, with one copy of each fix (B70-0030 on the AWQ
 line was the same change as 0029b). The engine recipe takes the model as a parameter: `engines/s16-kv128-mtp3.env` +
 `engines/models/awq.env` or `engines/models/intel-autoround.env`. The release branch is not yet booted on a GPU; what
 differs from what AWQ ran is listed in docs/known-issues.md item 12.
@@ -353,7 +353,7 @@ Compared with the working lines, the release branch has every commit rewritten w
 (`Lumnus`; wu1ff's and the upstream backport author's commits keep their authors), commit messages without lab
 references, the debug flag files under `/run/b70-probes/` instead of a lab path, and three code comments made neutral.
 The code is otherwise byte-identical. `b70/v0.30.0` keeps its history and is not updated any more; `b70/v0.30.0-intel`
-and `b70/v0.30.0-mtp0020` are kept under `archive/lumnus-vllm/` in the private archive `lumnus/vllm-crusher`, not public.
+and `b70/v0.30.0-mtp0020` are kept under `archive/lumnus-vllm/` in the private archive `lumnus/vllm-archive`, not public.
 
 The series (0020–0032):
 

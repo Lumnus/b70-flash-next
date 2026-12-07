@@ -1,6 +1,6 @@
-# qfn4-l35s16d-8cz2.args — `vllm serve` flags of Qwen3.8-Flash-Next S16-8, host-tower variant: Intel W4A16 AutoRound, sparse QSA, BF16 execution, INT8 KV, vision tower on the host for the engine's lifetime, 4 cards, 16 slots.
+# qfn4-l35s16d-8h.args — `vllm serve` flags of Qwen3.8-Flash-Next S16-8, host-tower variant: Intel W4A16 AutoRound, sparse QSA, BF16 execution, INT8 KV, vision tower on the host for the engine's lifetime, 4 cards, 16 slots.
 # One flag and its value per line.
-# Run: l35/engine/serve.sh qwen38-flash-next qfn4-l35s16d-8cz2
+# Run: l35/engine/serve.sh qwen38-flash-next qfn4-l35s16d-8h
 --served-model-name qwen38-flash-next
 --host 0.0.0.0
 --port 8000
@@ -41,6 +41,6 @@
 --kv-cache-release-chunk-mib 2
 # EPLB observes and moves only when asked (runtime control); the placement is saved in state_path and restored at start
 --enable-eplb
---eplb-config {"policy":"incremental","use_async":true,"max_moves_per_rank":8,"step_interval":2000000000,"window_size":1000,"communicator":"torch_gloo","log_balancedness":true,"log_balancedness_interval":100,"state_path":"/cache/eplb/qfn4-l35s16d-8cz2.json"}
+--eplb-config {"policy":"incremental","use_async":true,"max_moves_per_rank":8,"step_interval":2000000000,"window_size":1000,"communicator":"torch_gloo","log_balancedness":true,"log_balancedness_interval":100,"state_path":"/cache/eplb/qfn4-l35s16d-8h.json"}
 # the vision tower lives in host RAM for the engine's lifetime and is never moved to the cards
 --mm-encoder-host-towers {"vision_tower": {"threads": 16, "residency": "host", "promote_after": 2, "promote_window_s": 600, "demote_idle_s": 1800, "idle_location": "host", "host_available_floor_gib": 8}}
