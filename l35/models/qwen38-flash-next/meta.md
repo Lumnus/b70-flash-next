@@ -13,8 +13,8 @@ Aggregate output tok/s at 1, 4 and 8 concurrent streams; max is the highest aggr
 | `qfn4-l35d16d-8` | 4 | dense, BF16 | 262,144 | 251.3 | 732.4 | 1,151.1 | 1,735.3 | 6,916 | [`.args`](qfn4-l35d16d-8.args) · [`.env`](qfn4-l35d16d-8.env) |
 | `qfn4-l35s16d-8` | 4 | sparse, BF16 | 262,144 | 252 | 753 | 1,176 | 1,507 | 6,298 | [`.args`](qfn4-l35s16d-8.args) · [`.env`](qfn4-l35s16d-8.env) |
 | `qfn4-l35s16d-8h` | 4 | sparse, BF16, vision on CPU | 262,144 | - | - | - | 786.8 | 6,269 | [`.args`](qfn4-l35s16d-8h.args) · [`.env`](qfn4-l35s16d-8h.env) |
-| `qfn2-l35d8d-8` | 2 | dense, INT8 | 262,144 | - | - | - | 69.2 | - | [`.args`](qfn2-l35d8d-8.args) · [`.env`](qfn2-l35d8d-8.env) |
-| `qfn2-l35s8d-8` | 2 | sparse, INT8 | 262,144 | - | - | - | 64.1 | - | [`.args`](qfn2-l35s8d-8.args) · [`.env`](qfn2-l35s8d-8.env) |
+| `qfn2-l35d8d-8` | 2 | dense, INT8 | 262,144 | - | - | - | - | - | [`.args`](qfn2-l35d8d-8.args) · [`.env`](qfn2-l35d8d-8.env) |
+| `qfn2-l35s8d-8` | 2 | sparse, INT8 | 262,144 | - | - | - | - | - | [`.args`](qfn2-l35s8d-8.args) · [`.env`](qfn2-l35s8d-8.env) |
 | `qfn1-l35d8d-8` | 1 | dense, INT8, demo | 65,536 | 24.2 | - | - | 32.5 | 1,465 | [`.args`](qfn1-l35d8d-8.args) · [`.env`](qfn1-l35d8d-8.env) |
 
 | preset | weights | drafter | PLE table | KV tier | GPU KV (tokens) |

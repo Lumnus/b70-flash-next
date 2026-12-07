@@ -18,7 +18,7 @@ Where the numbers on the l35 pages come from. Every number was measured by us on
 |---|---|---|
 | c1 / c4 / c8 / max | each preset | aggregate output tok/s over a concurrency ladder (code and prose, 512 tokens out, all streams started together), thinking off; max is the highest aggregate recorded on the preset |
 | 32K prefill | each preset | one salted 32K-token prompt, uncached; tok/s |
-| 2K prompt × 16 streams | 2-card Flash-Next presets, S16-8 with the vision tower on the CPU | 16 streams started together, 2K prompt, 512 out; aggregate decode tok/s |
+| 2K prompt × 16 streams | S16-8 with the vision tower on the CPU | 16 streams started together, 2K prompt, 512 out; aggregate decode tok/s |
 | single card | `qfn1-l35d8d-8` | one and two streams, thinking off; one salted 32K-token prompt |
 | Qwen4-35B-A3B | `q4m*` presets | decode at 1 and 4 streams, 512 tokens out; 32K prefill; code and prose sets |
 
