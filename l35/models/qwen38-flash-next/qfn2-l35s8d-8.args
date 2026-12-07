@@ -10,6 +10,7 @@
 --max-model-len 262144
 # slots; the capture list is every multiple of 1+K = 8 up to slots x 8, then 256 / 512 / 1024
 --max-num-seqs 4
+--attention-config {"qsa_int8_dot":"qk_pv","int8_prefill_dot":"sycl_qk_pv"}
 --enable-prompt-tokens-details
 --limit-mm-per-prompt {"image":2,"video":0}
 --enable-auto-tool-choice
@@ -22,12 +23,11 @@
 # prefill chunk
 --max-num-batched-tokens 4096
 --packed-kv-repeats-per-group 1
---attention-config {"qsa_int8_dot":"qk_pv","int8_prefill_dot":"sycl_qk_pv"}
 --compilation-config {"cudagraph_mode":"FULL_AND_PIECEWISE","cudagraph_capture_sizes":[1,8,16,24,32,40,48,56,64,72,80,88,96,104,112,120,128,256,512,1024]}
 --cudagraph-metrics
 --per-request-spec-decode-metrics summary
 # prefix-cache states kept at every hybrid block of this many tokens
---prefix-cache-retention-interval 1472
+--prefix-cache-retention-interval 2944
 # CPU KV tier, GiB of pinned host RAM split evenly over the ranks
 --kv-offloading-size 8
 --kv-offloading-backend native

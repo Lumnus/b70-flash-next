@@ -8,7 +8,7 @@ On this engine every Qwen3.5/3.6 class on XPU loads upstream's eager model with 
 |---|---|
 | weights | `devan-carlin/Qwen3.8-27B-int4-AutoRound` @ `5efb20f2396e8223c2832183c29db23998d7a147` (Apache-2.0; auto-round → INC, int4, group 128, symmetric), into `/models/qwen3.8-27b/int4-autoround`; file list with object ids: [`weights.oid`](weights.oid) |
 | drafter | `incoai/Qwen3.8-27B-DFlash2` @ `015e795645c74b1a0eeef3b570031fb62e769bc5` (Apache-2.0; [`drafter.oid`](drafter.oid)), as published (bf16), into `/models/qwen3.8-27b/DFlash2`; drafter attention on `TRITON_ATTN` |
-| preset | [`q38-27b-l35-8.args`](q38-27b-l35-8.args) · [`.env`](q38-27b-l35-8.env): TP 2, draft TP 2, 8 slots, 262,144, bf16 KV, 64 GiB host-RAM KV tier, cards 1 and 2, port 8001 (beside the 35B on cards 0 and 3) (PENDING: regenerated from the final definition) |
+| preset | [`q38-27b-l35-8.args`](q38-27b-l35-8.args) · [`.env`](q38-27b-l35-8.env): TP 2, draft TP 2, 8 slots, 262,144, bf16 KV, 64 GiB host-RAM KV tier, cards 1 and 2, port 8001; vision on (the preset does not set `--language-model-only`). The 35B preset uses the same cards and port: run one at a time. Booted as `-8cz0` on the release tree in the old-model check of 2026-12-07 (READY 125 s, KV 368,319, generation, tool call and vision pass); the plain name is a field copy, not re-booted |
 | chat template | [`chat_template.jinja`](chat_template.jinja): the checkpoint's own template plus the thinking switch (off wins); no system text is added |
 | sampling defaults | temperature 0.7 (top_p / top_k from the checkpoint's generation config); a request's own values win |
 | engine switch | `VLLM_XPU_INC_WNA16_BACKEND=w4a8` |

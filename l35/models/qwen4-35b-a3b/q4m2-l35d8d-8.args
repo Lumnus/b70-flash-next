@@ -1,0 +1,34 @@
+# q4m2-l35d8d-8.args — `vllm serve` flags of Qwen4-35B-A3B D8-8: W4A8 AutoRound-200 checkpoint, dense FlashAttention, INT8 execution, INT8 KV, DFlash2 W8A8 drafter 7 tokens, 2 cards, 4 slots.
+# One flag and its value per line.
+# Run: l35/engine/serve.sh qwen4-35b-a3b q4m2-l35d8d-8
+--trust-remote-code
+# the text model only (the checkpoint's vision tower is not loaded)
+--language-model-only
+--tokenizer /models/qwen4-35b-a3b/tokenizer-effortmap
+--served-model-name qwen4-35b-a3b
+--host 0.0.0.0
+--port 8001
+--dtype bfloat16
+--tensor-parallel-size 2
+--enable-expert-parallel
+--max-model-len 262144
+# slots; the capture list is every multiple of 1+K = 8 up to slots x 8, then 256 / 512 / 1024
+--max-num-seqs 4
+--enable-prompt-tokens-details
+# 8-bit KV, per-token-head scales
+--kv-cache-dtype int8_per_token_head
+# prefill chunk
+--max-num-batched-tokens 4096
+--per-request-spec-decode-metrics summary
+--speculative-config {"method":"dflash","model":"/models/qwen4-35b-a3b/DFlash2-w8a8","num_speculative_tokens":7,"draft_tensor_parallel_size":2,"draft_sample_method":"probabilistic","rejection_sample_method":"standard","attention_backend":"TRITON_ATTN"}
+--attention-backend FLASH_ATTN
+--attention-config {"int8_prefill_dot":"sycl_qk_pv"}
+# dense attention: the QSA indexer is not built
+--hf-overrides {"text_config": {"indexer_n_heads": null}}
+--quantization-config {"targets":{"re:.*lm_head$":"int8_per_channel","re:.*\\.mlp\\.experts$":{"activation":"int8_per_token"}}}
+--engram-config {"cpu_offload":true,"int8_table_path":"/models/qwen4-35b-a3b/int8-ple/ple_ngram_int8_rowscale.safetensors"}
+--enable-auto-tool-choice
+--tool-call-parser qwen4
+--reasoning-parser qwen4
+# the checkpoint's template plus the thinking switch, relative to the kit root
+--chat-template /models/qwen4-35b-a3b/tokenizer-effortmap/chat_template.jinja

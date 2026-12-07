@@ -8,7 +8,7 @@ On this engine every Qwen3.5/3.6 class on XPU loads upstream's eager model with 
 |---|---|
 | weights | `Intel/Qwen3.6-35B-A3B-int4-mixed-AutoRound` @ `65f69c73f17488236c85c85211f6ba28d7106157`, into `/models/qwen3.6-35b-a3b/int4-mixed-autoround`; file list with object ids: [`weights.oid`](weights.oid) |
 | drafter | `z-lab/Qwen3.6-35B-A3B-DFlash` @ `f181eece646affea2c38b2765f1aaa01a9734ccd` (Apache-2.0; [`drafter.oid`](drafter.oid)), into `/models/qwen3.6-35b-a3b/DFlash`; drafter attention on the XPU FlashAttention backend |
-| preset | [`q36-35b-l35-8.args`](q36-35b-l35-8.args) · [`.env`](q36-35b-l35-8.env): TP 2, draft TP 2, 16 slots, 262,144, bf16 KV, 64 GiB host-RAM KV tier, cards 0 and 3, port 8000 (PENDING: regenerated from the final definition; the card pair may change to 1 and 2) |
+| preset | [`q36-35b-l35-8.args`](q36-35b-l35-8.args) · [`.env`](q36-35b-l35-8.env): TP 2, draft TP 2, 16 slots, 262,144, bf16 KV, 64 GiB host-RAM KV tier, cards 1 and 2, port 8001; vision on (the preset does not set `--language-model-only`). The 27B preset uses the same cards and port: run one at a time. Booted as `-8cz0` on the release tree in the old-model check of 2026-12-07 (READY 216 s, KV 1,028,942, generation, tool call and vision pass); the plain name is a field copy, not re-booted |
 | chat template | [`chat_template.jinja`](chat_template.jinja): the checkpoint's own template plus the thinking switch (off wins); no system text is added |
 | sampling defaults | the model card's thinking-mode preset for precise coding: temperature 0.6, top_p 0.95, top_k 20, min_p 0, presence 0; a request's own values win |
 | engine switch | `VLLM_XPU_INC_WNA16_BACKEND=w4a8` |
@@ -16,7 +16,7 @@ On this engine every Qwen3.5/3.6 class on XPU loads upstream's eager model with 
 
 ## Numbers
 
-Measured on our host (4× B70, the preset on PENDING (cards)), no other client on the engine in any row. Decode: 512 tokens, `ignore_eos`, thinking off, prose at temperature 0.7 and code at 0.
+Measured on our host (4× B70, the preset on cards 1 and 2), no other client on the engine in any row. Decode: 512 tokens, `ignore_eos`, thinking off, prose at temperature 0.7 and code at 0.
 
 | | |
 |---|---|

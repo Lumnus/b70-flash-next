@@ -1,4 +1,5 @@
-# q38-27b-l35-8.args — `vllm serve` flags: Qwen3.8-27B, AutoRound INT4 run as W4A8, DFlash2 7 tokens, 2 cards, 8 slots. One flag and its value per line.
+# q38-27b-l35-8.args — `vllm serve` flags of Qwen3.8-27B, AutoRound INT4 run as W4A8, DFlash2 7 tokens, vision on, 2 cards, 8 slots.
+# One flag and its value per line.
 # Run: l35/engine/serve.sh qwen38-27b q38-27b-l35-8
 --served-model-name qwen38-27b
 --host 0.0.0.0
@@ -12,8 +13,6 @@
 --max-num-batched-tokens 4096
 # slots; the capture list is every multiple of 1+K = 8 up to slots x 8, then 256 / 512 / 1024
 --max-num-seqs 8
-# the text model only (the checkpoint's vision tower is not loaded)
---language-model-only
 --compilation-config {"cudagraph_mode":"FULL_AND_PIECEWISE","cudagraph_capture_sizes":[1,8,16,24,32,40,48,56,64,256,512,1024]}
 --cudagraph-metrics
 --enable-auto-tool-choice

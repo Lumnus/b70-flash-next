@@ -1,16 +1,27 @@
 # Qwen4-35B-A3B on the l35 engine
 
-Qwen4-35B-A3B is a hybrid GDN/attention MoE with a QSA indexer, a PLE n-gram table and hyper-connections (the same `Qwen4Exp` family as Qwen3.8-Flash-Next, at 35B total and about 3B active parameters), Apache-2.0. Served from our W4A8 AutoRound checkpoint: INT4 experts (group 128, symmetric), INT8 weights with INT8 per-token activations on attention, linear attention, shared expert, hyper-connections, mixer, head and the PLE projections, all tuned with 200 AutoRound iterations; the MTP head, norms, routers, embeddings, vision tower, QSA indexer and the GDN `in_proj_a/b` stay BF16. The PLE table is served as an INT8 table that is a file on disk (21,120,477,464 B, `ple-int8-c6393039`), not built at load. Dense FlashAttention, INT8 per-token-head KV cache, 262,144-token context, 4 slots.
+Qwen4-35B-A3B is a hybrid GDN/attention MoE with a QSA indexer, a PLE n-gram table and hyper-connections (the same `Qwen4Exp` family as Qwen3.8-Flash-Next, at 35B total and about 3B active parameters), Apache-2.0. Served from our W4A8 AutoRound checkpoint: INT4 experts (group 128, symmetric), INT8 weights with INT8 per-token activations on attention, linear attention, shared expert, hyper-connections, mixer, head and the PLE projections, all tuned with 200 AutoRound iterations; the MTP head, norms, routers, embeddings, vision tower, QSA indexer and the GDN `in_proj_a/b` stay BF16. The PLE table is served as an INT8 table that is a file on disk (21,120,477,464 B, `ple-int8-c6393039`), not built at load. Dense FlashAttention or sparse QSA, INT8 per-token-head KV cache, 262,144-token context, 4 slots.
 
 | | |
 |---|---|
-| weights | our W4A8 AutoRound checkpoint, 24 GB own files and 60 GB with the PLE table. Download: PENDING (Hugging Face upload and repository name; `MANIFEST.sha256` sha256 PENDING). Base model: PENDING (repository and revision) |
-| drafters | built-in MTP head (3 draft tokens), BF16 or INT8 on the MoE path; or the DFlash2 drafter (RadixArk, 7 draft tokens), BF16 or W8A8 (INT8); the release preset uses the W8A8 drafter (rows in note 5). PENDING (drafter repository, revision, object ids) |
-| presets | PENDING (package names and files: dense on 2 cards; MTP; DFlash2; dense on 1 card; 1 card with MTP; 1 card with DFlash2) |
+| weights | our W4A8 AutoRound-200 checkpoint (`W4A8-AutoRound-200` in the presets), 24 GB own files and 60 GB with the PLE table. Download: PENDING (Hugging Face upload and repository name; `MANIFEST.sha256` sha256 PENDING). Base model: PENDING (repository and revision) |
+| drafters | built-in MTP head (3 draft tokens), BF16 or INT8 on the MoE path; or the DFlash2 drafter (RadixArk, 7 draft tokens), BF16 or W8A8 (INT8); the four release presets use the RadixArk DFlash2 drafter (`dflash2-radixark-cb9d9b2`), 7 draft tokens, quantised to W8A8 by round-to-nearest (790,326,352 B to 523,148,344 B; rows in note 5). MTP and the BF16 drafter are measured below and are not presets. PENDING (drafter repository, revision, object ids) |
+| presets | four, all with the W8A8 DFlash2 drafter: [`q4m2-l35d8d-8`](q4m2-l35d8d-8.args) (dense, 2 cards), [`q4m1-l35d8d-8`](q4m1-l35d8d-8.args) (dense, 1 card), [`q4m2-l35s8d-8`](q4m2-l35s8d-8.args) (sparse, 2 cards), [`q4m1-l35s8d-8`](q4m1-l35s8d-8.args) (sparse, 1 card, a fallback preset); each with its `.env`; see Presets below |
 | engine | the l35 line; `--reasoning-parser qwen4 --tool-call-parser qwen4` |
 | chat template | the checkpoint's own, with an effort-map tokenizer directory: `none` / `minimal` / `low` / `medium` / `high` / `xhigh` / `max` each answer HTTP 200; `ultra` is refused with HTTP 400 on this model's current engine tree (`8b5c7c4e0f`: the request Literal does not list it); once the Literal fix is in its tree, the Qwen4 encoder patch maps `ultra` to `xhigh`. PENDING (the template and tokenizer files in this directory) |
-| sampling defaults | PENDING |
-| run | PENDING |
+| sampling defaults | the checkpoint's own generation config; the presets set no override |
+| run | `l35/engine/serve.sh qwen4-35b-a3b q4m2-l35d8d-8` (port 8001; cards 1 and 2 on 2 cards, card 1 on one card, 0.93 device-memory utilisation on one card). The chat template and the tokenizer sit in one directory (`/models/qwen4-35b-a3b/tokenizer-effortmap`); PENDING (publishing that directory) |
+
+## Presets
+
+| preset | package | cards · slots · context | attention | execution | drafter | PLE table | evidence |
+|---|---|---|---|---|---|---|---|
+| D8-8 | `q4m2-l35d8d-8` | 2 · 4 · 262,144 | dense FlashAttention | INT8 | DFlash2 W8A8, 7 tokens | host RAM | booted as `-8a48dr`, the same body (READY 240.6 s, KV 2,531,480, generation, tool call, `reasoning_effort` none and high); its parts gated: dense gates and the drafter's gates in the same day's windows; plain name is a field copy, not re-booted |
+| D8-8 | `q4m1-l35d8d-8` | 1 · 4 · 262,144 | dense FlashAttention | INT8 | DFlash2 W8A8, 7 tokens | host RAM | booted as `-8a48s1d8` (gates passed, rows in note 5), PLE in host RAM by a one-field edit; plain name is a field copy, not re-booted |
+| S8-8 | `q4m2-l35s8d-8` | 2 · 4 · 262,144 | sparse QSA | INT8 | DFlash2 W8A8, 7 tokens | host RAM | booted under this name, 2026-12-07: boot 210 s, KV 2,058,142, burst, burst with prefix hits and structured output pass, cold-against-warm prefix check fails (sparse is not deterministic), 2.14 accepted tokens per draft on prose |
+| S8-8, fallback | `q4m1-l35s8d-8` | 1 · 4 · 262,144 | sparse QSA | INT8 | DFlash2 W8A8, 7 tokens | host RAM | booted under this name, 2026-12-07: boot 245 s, KV 358,887, smoke test ok, cold-against-warm prefix check fails; "boots, it responds" |
+
+Dense is the faster form on both card counts and holds more KV; the sparse presets are for long prompts. The sparse form without a drafter was also booted and read on the long-context rows (letters `-8a48q`, 2 cards, and `-8a48s1q`, 1 card): on 2 cards needles at 16K, 64K and 128K all hit and a 64K document read 8 of 10 (one question missed in both repetitions), KV 2,826,355 against 3,299,398 dense (-14.3 %), 32K time to first token 3.56 s against 3.02 s dense, decode at one stream 104.4 against 103.8; on 1 card burst, burst with prefix hits and structured output pass, cold-against-warm fails, KV 564,901, 32K time to first token 4.74 s, and its long-context run hit an HTTP 503 part-way, which was not chased. One card is a fallback: the sparse and dense 1-card presets were not measured further than boot, gates and the rows below.
 
 ## Numbers
 
@@ -52,7 +63,7 @@ Per-position draft acceptance, the first positions: DFlash2 on 2 cards, code 0.9
 
 ### Gates and quality
 
-Every row above except the PLE-in-RAM bisect passed every gate on its signed-off body: burst 0/90 and burst with prefix hits 0/267 bad, structured output 36 + 18, the cold-against-warm prefix restore (41.5K prompt, 1,600 tokens out) with no divergence on the dense and the two drafter presets on 2 and 1 cards. No needle row exists for the AR200 defs on this tree; the only Qwen4 needle result is 9/9 from 2026-12-06 on the old tree, AR25, QSA against dense. Boot scans: no traceback, error, device loss or out-of-memory. Sparse (QSA) form of this model: PENDING (sparse boot on the release tree); it has never booted on this tree, and it is not a release preset.
+Every row above except the PLE-in-RAM bisect passed every gate on its signed-off body: burst 0/90 and burst with prefix hits 0/267 bad, structured output 36 + 18, the cold-against-warm prefix restore (41.5K prompt, 1,600 tokens out) with no divergence on the dense and the two drafter presets on 2 and 1 cards. No needle row exists for the AR200 defs on this tree; the only Qwen4 needle result is 9/9 from 2026-12-06 on the old tree, AR25, QSA against dense. Boot scans: no traceback, error, device loss or out-of-memory. Sparse (QSA) form: booted on the release tree on 2026-12-07 and shipped as the S8-8 presets on 2 and 1 cards (see Presets); its cold-against-warm prefix check fails, as sparse selection is not deterministic.
 
 | | MMLU | TruthfulQA-MC1 | unparsed |
 |---|---|---|---|
@@ -67,9 +78,9 @@ Tool calling: 10 of 10 tasks completed on the DFlash2 preset at effort medium, t
 
 1. **PLE on disk costs speed** (note 4 above): c1 -8.4 %, 32K prefill -5.4 %, 2K × 16 -13.6 % against RAM, measured warm and equal to the cold row. The 4 GiB row cache (default 8) is untried.
 2. **DFlash2 drafter rows:** the INT8 (W8A8) drafter has card rows (note 5); the DFlash2 columns in the tables above are the BF16 drafter.
-3. **`ultra` effort** on Qwen4-35B-A3B: refused with 400 on the current engine tree (`8b5c7c4e0f`); maps to `xhigh` through the Qwen4 encoder patch once the Literal fix is in its tree. PENDING (a re-test on the release tree). Qwen3.8-Flash-Next is different (see the release notes).
+3. **`ultra` effort** on Qwen4-35B-A3B: refused with 400 on the engine tree `8b5c7c4e0f`; maps to `xhigh` through the Qwen4 encoder patch once the Literal fix is in its tree. PENDING (a re-test on the release tree). Qwen3.8-Flash-Next is different (see the release notes).
 4. **Dark tool turns:** a client that shows only visible text shows silence between tool calls.
 5. **Quality between the two AutoRound editions is not settled** (above); no thinking-on pair.
-6. **Not measured:** 32K and 2K × 16 prefill on the three 2-card drafter presets; tool calling on the other presets; any sparse-attention row for the release presets (PENDING: sparse boot on the release tree); needles on the AR200 defs; quality on 1 card (the quality rows are the 2-card dense preset).
+6. **Not measured:** 32K and 2K × 16 prefill on the three 2-card drafter presets; tool calling on the other presets; speed rows of the sparse and 1-card plain presets beyond boot, KV and gates; needles on the AR200 defs; quality on 1 card (the quality rows are the 2-card dense preset).
 7. **Single runs.** Differences under about 10 % on one run are not findings.
 8. **The checkpoint directory** indexes the BF16 PLE shards by reference; a release directory carries the INT8 table instead. PENDING.
