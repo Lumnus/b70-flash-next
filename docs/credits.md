@@ -27,7 +27,7 @@ This work stands on other people's:
 5. **TSUMUGI-XE** — [intel/compute-runtime#968](https://github.com/intel/compute-runtime/issues/968), the analysis of
    Level Zero peer residency mirroring device memory into host memory, and the first shim that works around it.
 6. **incoai** — the [`Qwen3.8-Flash-Next-DFlash2`](https://huggingface.co/incoai/Qwen3.8-Flash-Next-DFlash2)
-   block-diffusion drafter (Apache-2.0) behind the 0.32 release's speculative decoding.
+   block-diffusion drafter (Apache-2.0) behind the speculative decoding of the 0.32 and l35 releases (its W8A8 form on the INT8 presets).
 7. **Niluthon** — [qwen38-flash-tp2](https://github.com/Niluthon/qwen38-flash-tp2) (Apache-2.0), a two-card fork of
    our b70.2: the FP8 `lm_head`, the resident decode MoE op, the step trace and the `bench_det` harness came from there;
    the 0.32 FP8 head (B70-V32-0053) is a port of its 0053, and the 1- and 4-stream numbers on this page use `bench_det`.
@@ -38,7 +38,7 @@ This work stands on other people's:
    the two-card CUDA port. No code is taken from it; its published measurements and design notes (async scheduling and the
    Mamba state-block fix, prefill chunk sizes, the AVX2 cold-expert path) shaped which levers we measured, and the 2-card
    presets start their hot set from his `configs/static_hot_cache_rankings.json` (@ `4dca58f`).
-9. **The Qwen team** — Qwen3.8-Flash-Next, Qwen3.8-27B and Qwen3.6-35B-A3B (licenses on each checkpoint's card).
+9. **The Qwen team** — Qwen3.8-Flash-Next, Qwen3.8-27B, Qwen3.6-35B-A3B and Qwen4-35B-A3B (licenses on each checkpoint's card).
 10. **For the 27B and 35B**: **devan-carlin**'s [`Qwen3.8-27B-int4-AutoRound`](https://huggingface.co/devan-carlin/Qwen3.8-27B-int4-AutoRound)
     and **Intel**'s [`Qwen3.6-35B-A3B-int4-mixed-AutoRound`](https://huggingface.co/Intel/Qwen3.6-35B-A3B-int4-mixed-AutoRound) weights;
     **incoai**'s [`Qwen3.8-27B-DFlash2`](https://huggingface.co/incoai/Qwen3.8-27B-DFlash2) and **z-lab**'s
@@ -55,3 +55,4 @@ This work stands on other people's:
     **Yan Ma** (Intel), vllm-xpu-kernels#647 and vllm-project/vllm#62244, spec-decode adaptive verification on XPU; **Misha
     Goin**, vllm-project/vllm#63421 and #63819; **qizixi**, vllm-project/vllm#59260; **noon-at-cgn**, the 16-byte aligned
     per-token-head KV slots (vllm-project/vllm#62113).
+13. **For the l35 line (b70.8):** **zhaohb**, the Qwen4Exp XPU branch of vLLM the line carries; **RadixArk**, the Qwen4 DFlash2 drafter the Qwen4 presets serve in its W8A8 form; **Intel**, [AutoRound](https://github.com/intel/auto-round), with which the W4A8 checkpoints (Flash-Next and Qwen4-35B-A3B) are calibrated.

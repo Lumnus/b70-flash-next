@@ -1,14 +1,14 @@
 # b70-flash-next
 
-vLLM serving for **Intel Arc Pro B70** cards (Xe2, 32 GB each): Qwen3.8-Flash-Next on 4 and 2 cards, with dense or sparse attention and an INT8 KV cache on every preset, and Qwen3.6-35B-A3B, Qwen3.8-27B and Qwen4-35B-A3B on 2 cards. Everything runs from one engine tree, the `l35` line on vLLM's `v0.35.0rc2`. This is release **0.35.0rc2-b70.8**. Each preset is a set of switches on that tree: take the presets as they are, or compose your own from the same switches.
+vLLM serving for **Intel Arc Pro B70** cards (Xe2, 32 GB each): Qwen3.8-Flash-Next on 4 and 2 cards (and a one-card demo), with dense or sparse attention and an INT8 KV cache on every preset, and Qwen3.6-35B-A3B and Qwen3.8-27B on 2 cards and Qwen4-35B-A3B on 2 cards and on one. Everything runs from one engine tree, the `l35` line on vLLM's `v0.35.0rc2`. This is release **0.35.0rc2-b70.8**. Each preset is a set of switches on that tree: take the presets as they are, or compose your own from the same switches.
 
 ## Highlights
 
 1. **W4A8 on the cards.** The Flash-Next INT8 presets run the experts as int4 weights with int8 activations on an Xe2 W4A8 grouped GEMM. Attention, linear attention, the shared expert and the head run W8A8.
-2. **INT8 KV cache, per token and per head, on all six Flash-Next presets,** read natively by the decode and prefill kernels (no dequantised copy): 1,003,328 KV tokens on 4 cards at a 262,144-token context (b70.7: 678,259).
+2. **INT8 KV cache, per token and per head, on every Flash-Next preset,** read natively by the decode and prefill kernels (no dequantised copy): 1,003,328 KV tokens on 4 cards at a 262,144-token context (b70.7: 678,259).
 3. **Sparse attention (QSA)** over the same INT8 KV, for long prompts.
 4. **DFlash2 speculative decoding**, 7 draft tokens, with an 8-bit drafter on the INT8 presets.
-5. **Qwen4-35B-A3B** on 2 cards (and one card): a W4A8 AutoRound checkpoint with MTP or DFlash2 drafting ([model page](l35/models/qwen4-35b-a3b/meta.md)).
+5. **Qwen4-35B-A3B** on 2 cards and on one card, dense and sparse: a W4A8 AutoRound-200 checkpoint with a W8A8 DFlash2 drafter, four presets ([model page](l35/models/qwen4-35b-a3b/meta.md)); the 1-card sparse preset is a fallback.
 6. **Runtime control:** KV size, expert tiers, EPLB, drafter tokens and scheduler change while the engine serves, one step at a time; the engine never retunes itself.
 7. **Repeatable sparse answers on request:** `VLLM_XPU_TOPK_DETERMINISTIC=1`, off by default.
 
@@ -22,10 +22,12 @@ Flash-Next, DFlash2, 262,144-token context, INT8 KV on every preset. Thinking of
 | **S8-8** | `qfn4-l35s8d-8` | 4 · 16 | W4A8 · sparse · INT8 | 115.7 / PENDING (4, 8, 16 streams, ladder) | 841.1 | PENDING (clean-traffic 16K row) | PENDING (ladder on the composed body) | 6,780 / 6,382 | 901,061 |
 | **D16-8** | `qfn4-l35d16d-8` | 4 · 16 | W4A16 · dense · BF16 | 110.8 / PENDING (4, 8, 16 streams, ladder) | 844.6 | PENDING (clean-traffic 16K row) | PENDING (ladder on the composed body) | 7,030 / 5,620 | 749,694 |
 | **S16-8** | `qfn4-l35s16d-8` | 4 · 16 | W4A16 · sparse · BF16 | 113.1 / PENDING (4, 8, 16 streams, ladder) | PENDING (S16 vision-tower setting: 677.5 tower promoted, 786.8 tower on host) | PENDING (clean-traffic 16K row) | PENDING (ladder on the composed body) | 6,298 / 5,952 | PENDING (S16 vision-tower setting: 659,872 at boot, 540,056 once the tower has moved; 660,391 tower on host) |
-| **D8-8** | `qfn2-l35d8d-8` | 2 · 4 | W4A8 · dense · INT8 | PENDING (decode rows on the composed body, 2 cards) | — (4 slots) | — | PENDING | PENDING | 1,137,701 |
-| **S8-8** | `qfn2-l35s8d-8` | 2 · 4 | W4A8 · sparse · INT8 | PENDING (no row on this body) | — (4 slots) | — | PENDING | PENDING | PENDING (no boot on this body) |
+| **S16-8, host tower** | `qfn4-l35s16d-8cz2` | 4 · 16 | W4A16 · sparse · BF16 | PENDING | 786.8 | PENDING | PENDING | PENDING | 660,391 |
+| **D8-8** | `qfn2-l35d8d-8` | 2 · 4 | W4A8 · dense · INT8 | PENDING (decode rows on this body, 2 cards) | 69.2 (16 streams on 4 slots) | — | PENDING | PENDING | 1,134,273 |
+| **S8-8** | `qfn2-l35s8d-8` | 2 · 4 | W4A8 · sparse · INT8 | PENDING (decode rows on this body, 2 cards) | 64.1 (16 streams on 4 slots) | — | PENDING | PENDING | 593,721 |
+| **D8-8, one card (demo)** | `qfn1-l35d8d-8cz0` | 1 · 2 (65,536 context) | W4A8 · dense · INT8 | PENDING (single-card demo boot) | — | — | PENDING (single-card demo boot) | PENDING (single-card demo boot) | PENDING (single-card demo boot) |
 
-The 8-stream and 4-stream cells of D8-8 come from the concurrency ladder (prose, temperature 0.7); the 1-stream cell is the single-stream client. Prefill 128K is a 131,072-token prompt.
+The 8-stream and 4-stream cells of D8-8 come from the concurrency ladder (prose, temperature 0.7); the 1-stream cell is the single-stream client. Prefill 128K is a 131,072-token prompt. S16-8 has a second preset with the vision tower kept on the host (`qfn4-l35s16d-8cz2`): on the default one the tower moves onto the cards at the second image request and takes about 120,000 KV tokens with it. The one-card demo runs the 2-card D8-8 on a single B70 with the cold experts in host RAM.
 
 **Where it starts degrading** (D8-8, 4 cards; same harness, all streams started together):
 
@@ -45,10 +47,12 @@ Non-English prompts can draw stray Chinese characters from this model. Every pre
 |---|---|---|---|---|---|
 | Qwen3.6-35B-A3B (Intel INT4 AutoRound, DFlash) | 2 · 16 | PENDING (boot check on the release body) | PENDING | PENDING | PENDING |
 | Qwen3.8-27B (AutoRound INT4 run as W4A8, DFlash2) | 2 · 8 | PENDING (boot check on the release body) | PENDING | PENDING | PENDING |
-| Qwen4-35B-A3B (W4A8 AutoRound, dense) | 2 · 4 | 105.8, 104.7 (two runs) / PENDING (code: the code set ran on the drafter presets only) | PENDING (4 × 2K) | 10,510.5 | 3,299,398 |
-| Qwen4-35B-A3B (W4A8 AutoRound, DFlash2 7 draft tokens) | 2 · 4 | 135.1 / 360.1 (4,096-token prose and code sets; single-stream runs 176.6 and 149.0) | PENDING | PENDING | 2,508,107 |
+| Qwen4-35B-A3B D8-8 (W4A8 AutoRound-200, dense, DFlash2 W8A8) | 2 · 4 | 133.4 / 373.7 (4,096-token prose and code sets) | PENDING / 4,560.2 (16 × 2K aggregate prefill) | 9,476.6 | 2,533,834 |
+| Qwen4-35B-A3B D8-8, one card | 1 · 4 | 111.2 / 285.2 (same sets) | PENDING / 3,488.3 (16 × 2K aggregate prefill) | 7,765.3 | 416,168 |
+| Qwen4-35B-A3B S8-8 (sparse, DFlash2 W8A8) | 2 · 4 | PENDING (boot and gates only; 2.14 accepted tokens per draft on prose) | PENDING | PENDING | 2,058,142 |
+| Qwen4-35B-A3B S8-8, one card (fallback) | 1 · 4 | PENDING (boot and smoke test only) | PENDING | PENDING | 358,887 |
 
-The Qwen4-35B-A3B rows are the 2-card cells of its [model page](l35/models/qwen4-35b-a3b/meta.md); the 1-card rows are there too. Qwen3.6-35B-A3B and Qwen3.8-27B carried 2-card rows on the previous l35 body (35B: 148 / 419 decode, 10,921 prefill; 27B: 92 / 186, 3,433); both are re-measured on this body before the release.
+The Qwen4-35B-A3B rows are the 2-card cells of its [model page](l35/models/qwen4-35b-a3b/meta.md); the 1-card rows are there too. Qwen3.6-35B-A3B and Qwen3.8-27B (cards 1 and 2, port 8001, vision on) carried 2-card rows on the previous l35 body (35B: 148 / 419 decode, 10,921 prefill; 27B: 92 / 186, 3,433); both are re-measured on this body before the release.
 
 ## Run
 

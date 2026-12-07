@@ -147,12 +147,21 @@ l35/engine/serve.sh qwen38-flash-next qfn4-l35d16d-8                     # D16-8
 l35/engine/serve.sh qwen38-flash-next qfn4-l35s16d-8                     # S16-8, 4 cards, sparse, BF16
 l35/engine/serve.sh qwen38-flash-next qfn2-l35d8d-8                      # D8-8, 2 cards (0 and 3), 4 slots
 l35/engine/serve.sh qwen38-flash-next qfn2-l35s8d-8 --port 8001          # S8-8, 2 cards
+l35/engine/serve.sh qwen38-flash-next qfn4-l35s16d-8cz2                  # S16-8, vision tower on the host
+l35/engine/serve.sh qwen38-flash-next qfn1-l35d8d-8cz0                   # D8-8 demo on one card (needs the expert store a 2-card preset built)
 l35/engine/serve.sh qwen38-27b q38-27b-l35-8                             # Qwen3.8-27B, 2 cards
 l35/engine/serve.sh qwen36-35b-a3b q36-35b-l35-8                         # Qwen3.6-35B-A3B, 2 cards
 DRY=1 l35/engine/serve.sh qwen38-flash-next qfn4-l35d8d-8                # print the command only
 ```
 
-Qwen4-35B-A3B (`q4m2-l35d8d-8` and `q4m1-l35d8d-8` dense, `q4m2-l35s8d-8` and `q4m1-l35s8d-8` sparse, on 2 and 1 cards): PENDING (the preset files and the weights link; see the [model page](l35/models/qwen4-35b-a3b/meta.md)).
+```bash
+l35/engine/serve.sh qwen4-35b-a3b q4m2-l35d8d-8                          # Qwen4-35B-A3B dense, 2 cards (1 and 2), port 8001
+l35/engine/serve.sh qwen4-35b-a3b q4m1-l35d8d-8                          # dense, 1 card
+l35/engine/serve.sh qwen4-35b-a3b q4m2-l35s8d-8                          # sparse, 2 cards
+l35/engine/serve.sh qwen4-35b-a3b q4m1-l35s8d-8                          # sparse, 1 card (fallback)
+```
+
+Qwen4-35B-A3B's weights link: PENDING (upload); see the [model page](l35/models/qwen4-35b-a3b/meta.md).
 
 The first start has no saved expert placement and decodes slower until EPLB has moved once under load: [Build and run, step 7](l35/README.md#first-start). Check the server:
 

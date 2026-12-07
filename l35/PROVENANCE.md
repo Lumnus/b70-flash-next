@@ -10,7 +10,7 @@ Where every number on the l35 pages was taken. Grades: **[M]** measured by us on
 | kernels | `Lumnus/vllm-xpu-kernels` `b70/v0.1.18-b70.8` = `611481e14f` (PENDING: full sha); wheel `vllm_xpu_kernels-0.1.18+l35.k35h.611481e14-cp38-abi3-manylinux_2_28_x86_64.whl`, 234,888,472 bytes, sha256 `71769c83288cbd1bcaea8ab14eeb49c352e10b3664761ef67453a5cfa98d7179` | M |
 | Triton | wheel `triton_xpu-3.9.1+gitcfbcbc60.l35`, sha256 `fb3b6d8ebe5b900c66b2ebccc904837a397fb74c6e368e4f1495da53633f8b69` (unchanged from the l35 pack) | M |
 | W4A8 checkpoint | `Qwen3.8-Flash-Next-W4A8-AutoRound`, 29 own files and 31 unchanged shards, `MANIFEST.sha256` sha256 `0f62a5a8699dde502f7973d2263a1db5be8b711614b6f1e4cf1030e28a3f7ab8`; every file hashed against the manifest after the copy | M |
-| presets | the `.env` / `.args` pairs here are the serving definitions of the signed-off bodies, with host paths replaced by `/models` and `/cache` placeholders, the served-model alias reduced to one name, and our host's RAM guard, driver wrapper, drain middleware and EPLB seed file left out. PENDING (regenerated from the final definitions; D8-8 on 4 cards drops `VLLM_XPU_HC_DOWN_FOLD`) | M |
+| presets | the `.env` / `.args` pairs here are the serving definitions of the signed-off bodies, with host paths replaced by `/models` and `/cache` placeholders, the served-model alias reduced to one name, and our host's RAM guard, driver wrapper, drain middleware and EPLB seed file left out. Regenerated from the final definitions of 2026-12-07; `VLLM_XPU_HC_DOWN_FOLD` is set only where the final definition sets it (S8-8 on 4 cards, the Qwen4 presets); each plain name is a field copy of a booted letter and is not re-booted | M |
 
 ## 2. Flash-Next rows
 
@@ -28,7 +28,9 @@ Where every number on the l35 pages was taken. Grades: **[M]** measured by us on
 | cold against warm prefix restore, 41.5K prompt, 1,600 tokens out | D8-8, 4 cards: identical; D16-8, S16-8, S8-8: two cold runs differ from each other | 2026-12-07 | two cold runs and a warm run | M |
 | token compare at one stream, 8 prompts, 256 tokens | each | 2026-12-07 | against the recorded capture of the preceding body; D8-8 and D16-8 identical, S8-8 7 of 8 identical, S16-8 0 of 8 identical (7 near-ties, 1 not) | M |
 | quality D8-8 | D8-8, 4 cards | PENDING | MMLU-300 / TruthfulQA-MC1-200, thinking medium, temperature 0, on the release body | PENDING |
-| D8-8 on 2 cards: KV 1,137,701, boot to ready 361 s, gates 9/9 | D8-8, 2 cards | 2026-12-07 | boot log and gate suite; decode and prefill rows PENDING | M |
+| D8-8 on 2 cards: KV 1,134,273, boot to ready 281 s, gates 9/9, 2K × 16 decode 69.2 (16 streams on 4 slots), determinism check 8/8 identical | D8-8, 2 cards | 2026-12-07 | booted under the plain name; boot log, gate suite, three speed runs; decode ladder and prefill rows PENDING | M |
+| S8-8 on 2 cards: KV 593,721, boot to ready 311 s, gates 9/9, 2K × 16 decode 64.1 (16 streams on 4 slots) | S8-8, 2 cards | 2026-12-07 | booted under the plain name; boot log, gate suite, three speed runs | M |
+| Qwen4-35B-A3B presets: KV 2,533,834 / 416,168 (dense, 2 / 1 cards), 2,058,142 / 358,887 (sparse, 2 / 1 cards); code and prose set rates 373.7 / 133.4 and 285.2 / 111.2 (dense) | Qwen4-35B-A3B | 2026-12-07 | boot lines and the model page's rows; sparse presets booted under the plain names, gates as stated on the model page | M |
 
 ## 3. Qwen3.6-35B-A3B, Qwen3.8-27B and Qwen4-35B-A3B rows
 
