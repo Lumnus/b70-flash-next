@@ -1,35 +1,41 @@
-# PROVENANCE — l35
+# PROVENANCE — l35, release 0.35.0rc2-b70.8
 
-Where every number on the l35 pages was taken. Grades: **[M]** measured by us on our host, with no other client on the engine in the row. Engine = vLLM `l35` `8dd2a034e8` + kernels wheel `0.1.18.dev0+l35.k35d.5c6cadd79` + Triton `3.9.1+gitcfbcbc60.l35` + compute-runtime 26.40.40196.8 / IGC 2.42.6, unless the row names an earlier body.
+Where every number on the l35 pages was taken. Grades: **[M]** measured by us on our host, with no other client on the engine in the row. A row that carried foreign requests says so and is not quoted as a speed. Engine = vLLM `l35` body `8b5c7c4e0f` + kernels wheel `0.1.18+l35.k35h.611481e14` + Triton `3.9.1+gitcfbcbc60.l35` + compute-runtime 26.40.40196.8 / IGC 2.42.6, unless the row names an earlier body.
 
 ## 1. Code and binaries
 
 | piece | identity | grade |
 |---|---|---|
-| vLLM | `Lumnus/vllm` `l35` = `8dd2a034e8b708d963f3e41db8583500c8c6cfc5`; upstream base tag `v0.34.1rc0` = `f2f9edcac30d128bc090a3c032e4ba125716a641` | M |
-| kernels | `Lumnus/vllm-xpu-kernels` `l35` = `999c6dedaf2da84f1fee457344dbe3e0e3d80e9a`; wheel sha256 `53f865c6db16106f1664c7caebaa378e6861ca97b18fc3cd947ff35c70846491` | M |
-| Triton | wheel `triton_xpu-3.9.1+gitcfbcbc60.l35`, sha256 `fb3b6d8ebe5b900c66b2ebccc904837a397fb74c6e368e4f1495da53633f8b69` | M |
-| presets | the `.env` / `.args` pairs here are the serving definitions of the signed-off bodies, with host paths replaced by `/models` and `/cache` placeholders, the served-model alias reduced to one name, and our host's RAM guard, driver wrapper, drain middleware and EPLB seed file left out | M |
+| vLLM | `Lumnus/vllm` `b70/v0.35.0rc2-b70.8` = `34534f032e` (PENDING: full 40-character sha at the cut); the numbers below were taken on its parent body `8b5c7c4e0fab0a93c586d261d0a8dee2b340432a`; the release commit adds `reasoning_effort: ultra` to the accepted values and nothing on the serving path (Qwen4-35B-A3B's own tree `8b5c7c4e0f` does not carry it: `ultra` is refused with 400 there); upstream base tag `v0.35.0rc2` (PENDING: sha) | M |
+| kernels | `Lumnus/vllm-xpu-kernels` `b70/v0.1.18-b70.8` = `611481e14f` (PENDING: full sha); wheel `vllm_xpu_kernels-0.1.18+l35.k35h.611481e14-cp38-abi3-manylinux_2_28_x86_64.whl`, 234,888,472 bytes, sha256 `71769c83288cbd1bcaea8ab14eeb49c352e10b3664761ef67453a5cfa98d7179` | M |
+| Triton | wheel `triton_xpu-3.9.1+gitcfbcbc60.l35`, sha256 `fb3b6d8ebe5b900c66b2ebccc904837a397fb74c6e368e4f1495da53633f8b69` (unchanged from the l35 pack) | M |
+| W4A8 checkpoint | `Qwen3.8-Flash-Next-W4A8-AutoRound`, 29 own files and 31 unchanged shards, `MANIFEST.sha256` sha256 `0f62a5a8699dde502f7973d2263a1db5be8b711614b6f1e4cf1030e28a3f7ab8`; every file hashed against the manifest after the copy | M |
+| presets | the `.env` / `.args` pairs here are the serving definitions of the signed-off bodies, with host paths replaced by `/models` and `/cache` placeholders, the served-model alias reduced to one name, and our host's RAM guard, driver wrapper, drain middleware and EPLB seed file left out. PENDING (regenerated from the final definitions; D8-8 on 4 cards drops `VLLM_XPU_HC_DOWN_FOLD`) | M |
 
 ## 2. Flash-Next rows
 
 | row | preset | when | how | grade |
 |---|---|---|---|---|
-| GPU KV tokens, all six | each | 2026-11-27/28, the shipped bodies | boot log, KV cache size at 262,144 | M |
-| 2K prompt × 16 streams: decode 895, prefill 7,634 | D8-8, 4 cards | 2026-11-27/28 | 16 streams started together, 2K prompt, 512 out, one run | M |
-| 2K prompt × 16 streams: decode 843–845 | S8-8, 4 cards | 2026-11-28 | two boots of the shipped body, `VLLM_XPU_TOPK_DETERMINISTIC` at 1 and at 0, one run each | M |
-| code at one stream after a 21K context: 233–240 tok/s, 4.1–4.2 accepted per step, 21.7–21.8 ms per step | D8-8, 4 cards | 2026-11-27/28 | temperature 0, 512 out, two runs | M |
-| burst 0/186, burst with prefix hits 0/267, structured output 36 + 18, vision | each | 2026-11-27/28 | the gate suite on each shipped body | M |
-| cold against warm prefix restore, 41.5K prompt, 1,600 tokens out | each | 2026-11-27/28 | two cold runs and a warm run; D16-8 and S16-8 read against the cold-against-cold spread (KL of the next-token distributions, top-1 agreement) | M |
-| quality D8-8 0.927 / 0.895 | D8-8, 4 cards | 2026-11-26, an earlier l35 body token-identical at one stream to the shipped one (8/8 at each step since) | MMLU-300 / TruthfulQA-MC1-200, thinking medium, temperature 0 | M |
-| quality S8-8 0.920 / 0.885 | S8-8, 4 cards | 2026-11-28, the shipped body booted with `VLLM_XPU_TOPK_DETERMINISTIC=1` | same items; McNemar against the D8-8 capture | M |
-| W4A8 against W4A16: 0.923 / 0.885 against 0.920 / 0.880 | D8-8 body against Intel W4A16 AutoRound on the same engine | 2026-11-26 | same items, paired | M |
-| device memory after the KV pool and a 41.5K prefill | each | 2026-11-27/28 | per-card VRAM in use from the `xe` driver's fdinfo | M |
-| the hang | D8-8, 4 cards | 2026-11-27 | serving journal, `xe` kernel log, card power | M |
+| GPU KV tokens, all four 4-card presets and D8-8 on 2 cards | each | 2026-12-07 | boot log, KV cache size at 262,144 | M |
+| 2K prompt × 16 streams: decode 898.4 (897.2 / 910.2 / 887.8) | D8-8, 4 cards | 2026-12-07 | 16 streams started together, 2K prompt, 512 out, three runs, no foreign requests | M |
+| 2K prompt × 16 streams: D16-8 844.6, S8-8 841.1, S16-8 677.5 | each | 2026-12-07 | same, three runs each, no foreign requests | M |
+| 2K prompt × 16 streams, S16-8 with the vision tower on the host: 786.8 | S16-8, 4 cards | 2026-12-07 | same, three runs | M |
+| prefill 32K / 131K tokens, uncached | each | 2026-12-07 | one run each, salted prompt with an exact token count | M |
+| 1 stream, prose and code | each | 2026-12-07 | one run each, thinking off | M |
+| concurrency ladder 1 / 4 / 8 / 12 streams, prose at temperature 0.7 and code at 0 | D8-8, 4 cards | 2026-12-07 | best of two reps per shape, one driver on the engine | M |
+| code at one stream after a 21K context: 231.6 | D8-8, 4 cards | 2026-12-07 | temperature 0, 512 out, two runs | M |
+| burst 0/186, burst with prefix hits 0/267, structured output 36 + 18, vision, needles 9/9 | each Flash-Next preset (no needle row for the Qwen4 AR200 defs; Qwen4's one needle result is 9/9 from 2026-12-06 on the old tree, AR25, QSA against dense) | 2026-12-07 | the gate suite on each signed-off body | M |
+| cold against warm prefix restore, 41.5K prompt, 1,600 tokens out | D8-8, 4 cards: identical; D16-8, S16-8, S8-8: two cold runs differ from each other | 2026-12-07 | two cold runs and a warm run | M |
+| token compare at one stream, 8 prompts, 256 tokens | each | 2026-12-07 | against the recorded capture of the preceding body; D8-8 and D16-8 identical, S8-8 7 of 8 identical, S16-8 0 of 8 identical (7 near-ties, 1 not) | M |
+| quality D8-8 | D8-8, 4 cards | PENDING | MMLU-300 / TruthfulQA-MC1-200, thinking medium, temperature 0, on the release body | PENDING |
+| D8-8 on 2 cards: KV 1,137,701, boot to ready 361 s, gates 9/9 | D8-8, 2 cards | 2026-12-07 | boot log and gate suite; decode and prefill rows PENDING | M |
 
-## 3. Qwen3.6-35B-A3B and Qwen3.8-27B rows
+## 3. Qwen3.6-35B-A3B, Qwen3.8-27B and Qwen4-35B-A3B rows
 
 | row | when | how | grade |
 |---|---|---|---|
-| decode at one stream, 4 × 2K, prefill 32K, KV, weights per card, boot time, gates | 2026-11-28, both on the l35 engine, 35B on cards 0+3, 27B on cards 1+2 | 512 out, `ignore_eos`, thinking off, prose at 0.7 and code at 0, two runs; prefill salted and uncached with exact token counts | M |
-| b70.7 comparison values | the b70.7 model pages of each model | as published there | M |
+| Qwen3.6-35B-A3B and Qwen3.8-27B: decode at one stream, 4 × 2K, prefill 32K, KV, weights per card, boot time, gates | PENDING (boot check on the release body, cards 1 and 2) | 512 out, `ignore_eos`, thinking off, prose at 0.7 and code at 0, two runs; prefill salted and uncached with exact token counts | PENDING |
+| Qwen4-35B-A3B: decode, drafting, acceptance, KV, 32K and 2K × 16 prefill | 2026-12-07 | the speed rows of the model page: 512 generated tokens, about 450-token prompts, single runs unless two are shown; accept-pos sets of 4 prompts × 2 reps × 512 tokens, code at 0 and prose at 0.7 | M |
+| Qwen4-35B-A3B: quality | 2026-12-07 | MMLU-800 / TruthfulQA-MC1-790, thinking off, 1,024 answer tokens; MMLU-300 / TruthfulQA-MC1-200 at effort high | M |
+| Qwen4-35B-A3B: logit fidelity against BF16 | 2026-12-07 | CPU, 4 fp32 samples per row, KL in nats and top-1 agreement | M |
+| Qwen4-35B-A3B: tool calling, 10 tasks | 2026-12-07 | one run per task, one preset, effort medium | M |

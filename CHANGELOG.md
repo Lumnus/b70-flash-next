@@ -6,6 +6,18 @@ Versions are `<vLLM base>-b70.<N>`; N increases whenever the patch series change
 
 Nothing yet.
 
+## 0.35.0rc2-b70.8 — PENDING (cut date): the l35 line on vLLM `v0.35.0rc2`, composed W4A8 body, Qwen4-35B-A3B
+
+- **Engine:** `Lumnus/vllm` branch `b70/v0.35.0rc2-b70.8` at `34534f032e` (PENDING: full sha and tag at the cut), upstream `v0.35.0rc2` + zhaohb's Qwen4Exp XPU branch + the carried PRs + our changes + vllm #70068, run from the source tree. Kernels: `Lumnus/vllm-xpu-kernels` branch `b70/v0.1.18-b70.8` at `611481e14f`, wheel `0.1.18+l35.k35h.611481e14`. Triton `3.9.1+gitcfbcbc60.l35`. compute-runtime 26.40.40196.8 + IGC 2.42.6.
+- **Base:** vLLM `v0.34.1rc0` to `v0.35.0rc2` (10 commits between the l35 pack's last merge and the rc2 merge touch no XPU decode, sampling, spec-decode or MoE file). PENDING (the list of upstream fixes carried since the l35 pack).
+- **Kernels:** the W4A8 MoE persistent workspace (`VLLM_XPU_MOE_W4A8_WORKSPACE`, default 1); Intel's KV cache-op fixes (#749, #754); the QSA prefill union kernel and attn2 prefill tiling, off by default.
+- **Engine, sparse path:** the QSA attn2 partials workspace is bounded to 512-row launches and reserved by the memory profile; S8-8 and S16-8 hold 2.3 % and 5.5 % fewer KV tokens than the l35 pack and no longer risk the first long prefill.
+- **Engine, serving:** `reasoning_effort: ultra` accepted by the request Literal on the release tree `34534f032e` (Qwen3.8-Flash-Next's template maps it like `max`, both to `xhigh`; Qwen4-35B-A3B's own tree `8b5c7c4e0f` still refuses it with 400 until the same fix lands there, then its encoder maps it to `xhigh`); the extensible KV cache keeps the torch budget across a weight-update release; the DFlash2 drafter taps the next layer's attention input for SGLang-trained drafters (Qwen4-35B-A3B).
+- **Presets** in [`l35/`](l35/README.md): `qfn4-l35d8d-8`, `qfn4-l35s8d-8`, `qfn4-l35d16d-8`, `qfn4-l35s16d-8` on 4 cards at 16 slots, `qfn2-l35d8d-8`, `qfn2-l35s8d-8` on 2 cards at 4 slots; INT8 KV on all six. The W4A8 checkpoint is `Qwen3.8-Flash-Next-W4A8-AutoRound` (the l35 pack called it `W4A8`). D8-8 on 4 cards: 898.4 tok/s decode at 16 streams × 2K, 1,003,328 KV tokens ([model page](l35/models/qwen38-flash-next/meta.md)). D8-8 on 4 cards drops `VLLM_XPU_HC_DOWN_FOLD`.
+- **Qwen3.6-35B-A3B and Qwen3.8-27B:** 2-card presets re-measured on this body. PENDING (numbers).
+- **Qwen4-35B-A3B:** [model page](l35/models/qwen4-35b-a3b/meta.md), W4A8 AutoRound, 2 cards and one. PENDING (preset names and the weights link).
+- Release notes: [RELEASE-NOTES-b70.8.md](RELEASE-NOTES-b70.8.md).
+
 ## l35 — the l35 line on vLLM `v0.34.1rc0`: W4A8, INT8 KV on every preset, six Flash-Next presets
 
 - **Engine:** `Lumnus/vllm` `l35` `8dd2a034e8` (upstream `v0.34.1rc0` + zhaohb's Qwen4Exp XPU branch + the carried PRs + our
