@@ -1,5 +1,5 @@
-# preset-2card.args — `vllm serve` flags: Qwen3.8-27B, AutoRound INT4 run as W4A8, DFlash2 7 tokens, 2 cards, 8 slots. One flag and its value per line.
-# Run: l35/engine/serve.sh qwen38-27b preset-2card
+# q38-27b-l35-8.args — `vllm serve` flags: Qwen3.8-27B, AutoRound INT4 run as W4A8, DFlash2 7 tokens, 2 cards, 8 slots. One flag and its value per line.
+# Run: l35/engine/serve.sh qwen38-27b q38-27b-l35-8
 --served-model-name qwen38-27b
 --host 0.0.0.0
 --port 8001

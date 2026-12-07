@@ -4,7 +4,8 @@
 #   l35/engine/serve.sh MODEL PRESET [extra vllm serve flags...]
 #   l35/engine/serve.sh qwen38-flash-next qfn4-l35d8d-8
 #   l35/engine/serve.sh qwen38-flash-next qfn2-l35s8d-8 --port 8001
-#   l35/engine/serve.sh qwen36-35b-a3b preset-2card
+#   l35/engine/serve.sh qwen38-27b q38-27b-l35-8
+#   l35/engine/serve.sh qwen36-35b-a3b q36-35b-l35-8
 #
 #   MODEL   a directory under l35/models/ (qwen38-flash-next, qwen36-35b-a3b, qwen38-27b)
 #   PRESET  a preset of that model: the .args/.env pair of that name in the model's directory

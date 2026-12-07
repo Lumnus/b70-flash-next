@@ -1,5 +1,5 @@
-# preset-2card.args — `vllm serve` flags: Qwen3.6-35B-A3B, Intel INT4 AutoRound, DFlash 7 tokens, 2 cards, 16 slots. One flag and its value per line.
-# Run: l35/engine/serve.sh qwen36-35b-a3b preset-2card
+# q36-35b-l35-8.args — `vllm serve` flags: Qwen3.6-35B-A3B, Intel INT4 AutoRound, DFlash 7 tokens, 2 cards, 16 slots. One flag and its value per line.
+# Run: l35/engine/serve.sh qwen36-35b-a3b q36-35b-l35-8
 --served-model-name qwen36-35b-a3b
 --host 0.0.0.0
 --port 8000
