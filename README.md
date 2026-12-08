@@ -1,16 +1,24 @@
 # b70-flash-next
 
-vLLM serving for **Intel Arc Pro B70** cards (Xe2, 32 GB each): Qwen3.8-Flash-Next on 4 and 2 cards (and a one-card demo), with dense or sparse attention and an INT8 KV cache on every preset, Qwen3.6-35B-A3B and Qwen3.8-27B on 2 cards, and Qwen4-35B-A3B on 2 cards and on one. Everything runs from one engine tree, the `l35` line on vLLM's `v0.35.0rc2`. This is release **0.35.0rc2-b70.8**. Each preset is a set of switches on that tree: take the presets as they are, or compose your own from the same switches.
+vLLM serving for **Intel Arc Pro B70** cards (Xe2, 32 GB each): 
+
+**Qwen3.8-Flash-Next** on 4 and 2 cards (and a one-card demo), with dense or sparse attention; 
+Prefill at ~7500 t/s; decode ~800+ t/s; KV ~1M at 4 cards.
+
+**Qwen4-35B-A3B** on dual and single card setups with Dense and Sparse attention in INT8/W4A8 AutoRound.
+
+**Qwen3.6-35B-A3B** and **Qwen3.8-27B** on single and dual card setups.
 
 ## Highlights
 
 1. **W4A8 on the cards.** The Flash-Next INT8 presets run the experts as int4 weights with int8 activations on an Xe2 W4A8 grouped GEMM. Attention, linear attention, the shared expert and the head run W8A8.
-2. **INT8 KV cache, per token and per head, on every Flash-Next preset,** read natively by the decode and prefill kernels (no dequantised copy): 1,003,328 KV tokens on 4 cards at a 262,144-token context (b70.7: 678,259).
-3. **Sparse attention (QSA)** over the same INT8 KV, for long prompts.
+2. **INT8 KV cache, per token and per head.** read natively by the decode and prefill kernels (no dequantised copy): 1,003,328 KV tokens on 4 cards QFN at a 262,144-token context.
+3. **Sparse attention (QSA)** over the same INT8 KV. Sparse mode wins on prefill for very long prompts (128K+). Danse is overally faster.
 4. **DFlash2 speculative decoding**, 7 draft tokens, with an 8-bit drafter on the INT8 presets.
-5. **Qwen4-35B-A3B** on 2 cards and on one card, dense and sparse: a W4A8 AutoRound-200 checkpoint with a W8A8 DFlash2 drafter, four presets ([model page](l35/models/qwen4-35b-a3b/meta.md)).
-6. **Runtime control:** KV size, expert tiers, EPLB, drafter tokens and scheduler change while the engine serves, one step at a time; the engine never retunes itself.
-7. **Repeatable sparse answers on request:** `VLLM_XPU_TOPK_DETERMINISTIC=1`, off by default.
+5. **Qwen4-35B-A3B** on 2 cards and on 1 card, dense and sparse: a W4A8 AutoRound checkpoint with a W8A8 DFlash2 drafter, four presets ([model page](l35/models/qwen4-35b-a3b/meta.md)).
+6. **Extra Features:** extensible & dynamic KV size, PLE on Disk or RAM, Experts on disk/RAM/VRAM with EPLB, Vision Tower on RAM/CPU or VRAM/GPU.
+7. **Runtime control:** KV size, expert tiers, EPLB, Vision Tower, drafter tokens and scheduler change while the engine serves without restart needed.
+8. **Repeatable sparse answers on request:** `VLLM_XPU_TOPK_DETERMINISTIC=1`, off by default. Costs about 20-25% decode speed on Sparse
 
 ## Presets
 
@@ -35,7 +43,17 @@ Output tokens per second, aggregate, at 1, 4 and 8 concurrent streams; max is th
 
 The names: D is dense and S sparse attention. 8 is INT8 execution on the W4A8 checkpoint; 16 is BF16 execution on Intel's W4A16 AutoRound weights. Every Flash-Next preset runs the INT8 KV cache. The INT8 presets need the W4A8 checkpoint, `Qwen3.8-Flash-Next-W4A8-AutoRound` ([model page](l35/models/qwen38-flash-next/meta.md#weights)). On 2 cards the release ships the W4A8 presets.
 
+
+**Notes and comments:**
+
+We recommend using the Intel AutoRound checkpoints. The recent releases of the engine are optimized to run on W4A8 quantization with full INT8 path. INT8 is the most optimal native math path for the Intel Xe2 GPUs, but also for most AMD and the older NVidia Ampere. While *FP4 and *FP8 are very popular they are only native to the last generations of NVidia. The Intel, AMD, and NV Ampere can only run natively BF16, INT8 and INT4. FP4/8 checkpoints help with smaller memory utilization for the model weights, but the GPUs upcast them to BF16 to compute them, and that's slower and heavier. 
+
+For this engine, we've produced a W4A8 editions of the QFN & the Q4M models with INT8 Activations and INT4 experts with a custom fork of the Intel AutoRound tool [Lumnus/auto-round](https://github.com/Lumnus/auto-round/tree/lumnus/xpu-w4a8) with 200 passes. the PLE, MTP, and most other model components are also quantized to INT8, which enables INT8 x INT8 matrix math, unlike the W4A16 checkpoints, which compute at BF16. The native INT8 with a good AR shows neglectable degradations from the bigger W4A16 and BF16 chechpoints. Everything is carefully measured and examined. FP8 mostly works with lower performance, accuracy and fidelity. 
+
+Everything runs from one engine tree based on vLLM 0.35. Each preset is a set of switches on that tree: take the presets as they are, or compose your own from the same switches. The provided presets are relatively well tuned for performance and decode accuracy. The engine be downloaded via local vLLM fork or as a massive patchset on top of a stock vLLM 0.35. We run lots of custom code, and cherry picks from upstream PRs and other projects. The PR we submit to vLLM and the XPU-related repos are stuck without reviews for weeks, so the fork is the path of least friction.
+
 Non-English prompts can draw stray Chinese characters from Qwen3.8-Flash-Next. Every preset masks them at sampling time; the mask turns off when the user's own latest message is in Chinese or asks for it ([details](l35/models/qwen38-flash-next/meta.md#chinese-characters)).
+
 
 ## Run
 
