@@ -4,11 +4,13 @@ Qwen3.8-27B is a dense hybrid model (GDN linear attention plus 16 full-attention
 
 On this engine every Qwen3.5/3.6 class on XPU loads upstream's eager model with breakable graphs (vllm #64687), and the 27B is one of them.
 
-| preset | cards | mode | context | c1 | c4 | c8 | max | 32K |
-|---|---|---|---|---|---|---|---|---|
-| `q38-27b-l35-8` | 2 | dense | 262,144 | - | - | - | - | - |
+Aggregate output tok/s; single is one stream, max the highest aggregate measured, prose and code apart; prefill max is the highest prompt tok/s. "-" means no measurement. The context is 262,144 tokens.
 
-GPU KV tokens: 368,319. Boot to ready: 125 s. Generation, tool calls and vision pass.
+| preset | cards | mode | KV size | single prose | single code | max prose | max code | prefill max |
+|---|---|---|---|---|---|---|---|---|
+| `q38-27b-l35-8` | 2 | dense | 368,319 | - | - | - | - | - |
+
+Boot to ready: 125 s. Generation, tool calls and vision pass.
 
 | | |
 |---|---|

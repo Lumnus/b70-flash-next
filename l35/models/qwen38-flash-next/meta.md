@@ -4,18 +4,18 @@
 
 ## Presets
 
-Aggregate output tok/s at 1, 4 and 8 concurrent streams; max is the highest aggregate measured on the preset; 32K is prefill tok/s on a 32K-token prompt.
+Aggregate output tok/s. Single is one stream; max is the highest aggregate measured on the preset at any number of streams. Prose is an essay prompt and code a Python-module prompt: speculative decoding accepts far more draft tokens on code, so the two differ a lot. KV size is the GPU KV cache in tokens, prefill max the highest prompt tok/s on a 32K or 131K prompt. "-" means no measurement. The context is 262,144 tokens, and 65,536 on the one-card demo.
 
-| preset | cards | mode | context | c1 | c4 | c8 | max | 32K | files |
+| preset | cards | mode | KV size | single prose | single code | max prose | max code | prefill max | files |
 |---|---|---|---|---|---|---|---|---|---|
-| `qfn4-l35d8d-8` | 4 | dense, INT8 | 262,144 | 276.4 | 836.3 | 1,296.8 | 1,869.9 | 7,496 | [`.args`](qfn4-l35d8d-8.args) · [`.env`](qfn4-l35d8d-8.env) |
-| `qfn4-l35s8d-8` | 4 | sparse, INT8 | 262,144 | 278 | 805 | 1,262 | 1,555 | 6,780 | [`.args`](qfn4-l35s8d-8.args) · [`.env`](qfn4-l35s8d-8.env) |
-| `qfn4-l35d16d-8` | 4 | dense, BF16 | 262,144 | 251.3 | 732.4 | 1,151.1 | 1,735.3 | 6,916 | [`.args`](qfn4-l35d16d-8.args) · [`.env`](qfn4-l35d16d-8.env) |
-| `qfn4-l35s16d-8` | 4 | sparse, BF16 | 262,144 | 252 | 753 | 1,176 | 1,507 | 6,298 | [`.args`](qfn4-l35s16d-8.args) · [`.env`](qfn4-l35s16d-8.env) |
-| `qfn4-l35s16d-8h` | 4 | sparse, BF16, vision on CPU | 262,144 | - | - | - | 786.8 | 6,269 | [`.args`](qfn4-l35s16d-8h.args) · [`.env`](qfn4-l35s16d-8h.env) |
-| `qfn2-l35d8d-8` | 2 | dense, INT8 | 262,144 | - | - | - | - | - | [`.args`](qfn2-l35d8d-8.args) · [`.env`](qfn2-l35d8d-8.env) |
-| `qfn2-l35s8d-8` | 2 | sparse, INT8 | 262,144 | - | - | - | - | - | [`.args`](qfn2-l35s8d-8.args) · [`.env`](qfn2-l35s8d-8.env) |
-| `qfn1-l35d8d-8` | 1 | dense, INT8, demo | 65,536 | 24.2 | - | - | 32.5 | 1,465 | [`.args`](qfn1-l35d8d-8.args) · [`.env`](qfn1-l35d8d-8.env) |
+| `qfn4-l35d8d-8` | 4 | dense, INT8 | 1,003,328 | 130 | 276 | 685 | 1,870 | 7,529 | [`.args`](qfn4-l35d8d-8.args) · [`.env`](qfn4-l35d8d-8.env) |
+| `qfn4-l35s8d-8` | 4 | sparse, INT8 | 901,061 | 116 | 273 | 659 | 1,555 | 6,780 | [`.args`](qfn4-l35s8d-8.args) · [`.env`](qfn4-l35s8d-8.env) |
+| `qfn4-l35d16d-8` | 4 | dense, BF16 | 749,694 | 111 | 251 | - | 1,735 | 7,030 | [`.args`](qfn4-l35d16d-8.args) · [`.env`](qfn4-l35d16d-8.env) |
+| `qfn4-l35s16d-8` | 4 | sparse, BF16 | 659,872 | 113 | 251 | 640 | 1,507 | 6,298 | [`.args`](qfn4-l35s16d-8.args) · [`.env`](qfn4-l35s16d-8.env) |
+| `qfn4-l35s16d-8h` | 4 | sparse, BF16, vision on CPU | 660,391 | - | - | - | - | 6,269 | [`.args`](qfn4-l35s16d-8h.args) · [`.env`](qfn4-l35s16d-8h.env) |
+| `qfn2-l35d8d-8` | 2 | dense, INT8 | 1,134,273 | 25.6 | 56.3 | 42.6 | 100.9 | 2,752 | [`.args`](qfn2-l35d8d-8.args) · [`.env`](qfn2-l35d8d-8.env) |
+| `qfn2-l35s8d-8` | 2 | sparse, INT8 | 593,721 | - | - | - | - | - | [`.args`](qfn2-l35s8d-8.args) · [`.env`](qfn2-l35s8d-8.env) |
+| `qfn1-l35d8d-8` | 1 | dense, INT8, demo | 101,888 | 12.6 | 24.2 | 12.6 | 32.5 | 1,465 | [`.args`](qfn1-l35d8d-8.args) · [`.env`](qfn1-l35d8d-8.env) |
 
 | preset | weights | drafter | PLE table | KV tier | GPU KV (tokens) |
 |---|---|---|---|---|---|

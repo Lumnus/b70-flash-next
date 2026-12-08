@@ -20,23 +20,23 @@ Engine `0.35.0rc2-b70.8` (branch `b70/v0.35.0rc2-b70.8` on `Lumnus/vllm`, `34534
 
 ## Presets
 
-Aggregate output tok/s at 1, 4 and 8 concurrent streams; max is the highest aggregate measured on the preset; 32K is prefill tok/s on a 32K-token prompt. "-" means no measurement.
+Output tokens per second, aggregate. Single is one stream; max is the highest aggregate measured on the preset at any number of streams. Prose is an essay prompt and code a Python-module prompt: speculative decoding accepts far more draft tokens on code, so the two differ a lot. KV size is the GPU KV cache in tokens, prefill max the highest prompt tok/s on a 32K or 131K prompt. "-" means no measurement.
 
-| preset | cards | mode | context | c1 | c4 | c8 | max | 32K |
+| preset | cards | mode | KV size | single prose | single code | max prose | max code | prefill max |
 |---|---|---|---|---|---|---|---|---|
-| `qfn4-l35d8d-8` | 4 | dense, INT8 | 262,144 | 276.4 | 836.3 | 1,296.8 | 1,869.9 | 7,496 |
-| `qfn4-l35s8d-8` | 4 | sparse, INT8 | 262,144 | 278 | 805 | 1,262 | 1,555 | 6,780 |
-| `qfn4-l35d16d-8` | 4 | dense, BF16 | 262,144 | 251.3 | 732.4 | 1,151.1 | 1,735.3 | 6,916 |
-| `qfn4-l35s16d-8` | 4 | sparse, BF16 | 262,144 | 252 | 753 | 1,176 | 1,507 | 6,298 |
-| `qfn4-l35s16d-8h` | 4 | sparse, BF16, vision on CPU | 262,144 | - | - | - | 786.8 | 6,269 |
-| `qfn2-l35d8d-8` | 2 | dense, INT8 | 262,144 | - | - | - | - | - |
-| `qfn2-l35s8d-8` | 2 | sparse, INT8 | 262,144 | - | - | - | - | - |
-| `qfn1-l35d8d-8` | 1 | dense, INT8, demo | 65,536 | 24.2 | - | - | 32.5 | 1,465 |
-| `q36-35b-l35-8` | 2 | Qwen3.6-35B-A3B | 262,144 | - | - | - | - | - |
-| `q38-27b-l35-8` | 2 | Qwen3.8-27B | 262,144 | - | - | - | - | - |
-| `q4m2-l35d8d-8` | 2 | Qwen4 dense | 262,144 | 389.8 | 449.1 | - | 449.1 | 9,477 |
-| `q4m1-l35d8d-8` | 1 | Qwen4 dense | 262,144 | 280.0 | 351.2 | - | 351.2 | 7,765 |
-| `q4m2-l35s8d-8` | 2 | Qwen4 sparse | 262,144 | - | - | - | - | - |
-| `q4m1-l35s8d-8` | 1 | Qwen4 sparse, fallback | 262,144 | - | - | - | - | - |
+| `qfn4-l35d8d-8` | 4 | dense, INT8 | 1,003,328 | 130 | 276 | 685 | 1,870 | 7,529 |
+| `qfn4-l35s8d-8` | 4 | sparse, INT8 | 901,061 | 116 | 273 | 659 | 1,555 | 6,780 |
+| `qfn4-l35d16d-8` | 4 | dense, BF16 | 749,694 | 111 | 251 | - | 1,735 | 7,030 |
+| `qfn4-l35s16d-8` | 4 | sparse, BF16 | 659,872 | 113 | 251 | 640 | 1,507 | 6,298 |
+| `qfn4-l35s16d-8h` | 4 | sparse, BF16, vision on CPU | 660,391 | - | - | - | - | 6,269 |
+| `qfn2-l35d8d-8` | 2 | dense, INT8 | 1,134,273 | 25.6 | 56.3 | 42.6 | 100.9 | 2,752 |
+| `qfn2-l35s8d-8` | 2 | sparse, INT8 | 593,721 | - | - | - | - | - |
+| `qfn1-l35d8d-8` | 1 | dense, INT8, demo | 101,888 | 12.6 | 24.2 | 12.6 | 32.5 | 1,465 |
+| `q36-35b-l35-8` | 2 | Qwen3.6-35B-A3B | 1,028,942 | - | - | - | - | - |
+| `q38-27b-l35-8` | 2 | Qwen3.8-27B | 368,319 | - | - | - | - | - |
+| `q4m2-l35d8d-8` | 2 | Qwen4 dense | 2,531,480 | 133 | 374 | 133 | 374 | 9,477 |
+| `q4m1-l35d8d-8` | 1 | Qwen4 dense | 416,168 | 111 | 285 | 111 | 285 | 7,765 |
+| `q4m2-l35s8d-8` | 2 | Qwen4 sparse | 2,058,142 | 133 | 336 | 136 | 336 | 8,956 |
+| `q4m1-l35s8d-8` | 1 | Qwen4 sparse, fallback | 358,887 | 103 | 277 | 104 | 277 | 6,741 |
 
 [Known limits](l35/docs/known-limits.md) · [provenance](l35/PROVENANCE.md) · [changelog](CHANGELOG.md).

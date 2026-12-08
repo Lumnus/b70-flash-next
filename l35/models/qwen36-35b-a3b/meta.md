@@ -4,11 +4,13 @@ Qwen3.6-35B-A3B is a hybrid MoE (30 GDN and 10 full-attention layers, 256 expert
 
 On this engine every Qwen3.5/3.6 class on XPU loads upstream's eager model with breakable graphs (vllm #64687); model-level `torch.compile` is off for this family.
 
-| preset | cards | mode | context | c1 | c4 | c8 | max | 32K |
-|---|---|---|---|---|---|---|---|---|
-| `q36-35b-l35-8` | 2 | dense | 262,144 | - | - | - | - | - |
+Aggregate output tok/s; single is one stream, max the highest aggregate measured, prose and code apart; prefill max is the highest prompt tok/s. "-" means no measurement. The context is 262,144 tokens.
 
-GPU KV tokens: 1,028,942. Boot to ready: 216 s. Generation, tool calls and vision pass.
+| preset | cards | mode | KV size | single prose | single code | max prose | max code | prefill max |
+|---|---|---|---|---|---|---|---|---|
+| `q36-35b-l35-8` | 2 | dense | 1,028,942 | - | - | - | - | - |
+
+Boot to ready: 216 s. Generation, tool calls and vision pass.
 
 | | |
 |---|---|

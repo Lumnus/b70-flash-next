@@ -4,14 +4,14 @@ Qwen4-35B-A3B is a hybrid GDN/attention MoE with a QSA indexer, a PLE n-gram tab
 
 ## Presets
 
-Aggregate output tok/s at 1, 4 and 8 concurrent streams; max is the highest aggregate measured on the preset; 32K is prefill tok/s on a 32K-token prompt.
+Aggregate output tok/s. Single is one stream; max is the highest aggregate measured on the preset. Prose is sampled at temperature 0.7 and code at temperature 0: speculative decoding accepts far more draft tokens on code, so the two differ a lot. KV size is the GPU KV cache in tokens, prefill max the highest prompt tok/s on a 32K prompt. "-" means no measurement. The context is 262,144 tokens.
 
-| preset | cards | mode | context | c1 | c4 | c8 | max | 32K | GPU KV (tokens) | files |
-|---|---|---|---|---|---|---|---|---|---|---|
-| `q4m2-l35d8d-8` | 2 | dense | 262,144 | 389.8 | 449.1 | - | 449.1 | 9,477 | 2,533,834 | [`.args`](q4m2-l35d8d-8.args) · [`.env`](q4m2-l35d8d-8.env) |
-| `q4m1-l35d8d-8` | 1 | dense | 262,144 | 280.0 | 351.2 | - | 351.2 | 7,765 | 416,168 | [`.args`](q4m1-l35d8d-8.args) · [`.env`](q4m1-l35d8d-8.env) |
-| `q4m2-l35s8d-8` | 2 | sparse | 262,144 | - | - | - | - | - | 2,058,142 | [`.args`](q4m2-l35s8d-8.args) · [`.env`](q4m2-l35s8d-8.env) |
-| `q4m1-l35s8d-8` | 1 | sparse, fallback | 262,144 | - | - | - | - | - | 358,887 | [`.args`](q4m1-l35s8d-8.args) · [`.env`](q4m1-l35s8d-8.env) |
+| preset | cards | mode | KV size | single prose | single code | max prose | max code | prefill max | files |
+|---|---|---|---|---|---|---|---|---|---|
+| `q4m2-l35d8d-8` | 2 | dense | 2,531,480 | 133 | 374 | 133 | 374 | 9,477 | [`.args`](q4m2-l35d8d-8.args) · [`.env`](q4m2-l35d8d-8.env) |
+| `q4m1-l35d8d-8` | 1 | dense | 416,168 | 111 | 285 | 111 | 285 | 7,765 | [`.args`](q4m1-l35d8d-8.args) · [`.env`](q4m1-l35d8d-8.env) |
+| `q4m2-l35s8d-8` | 2 | sparse | 2,058,142 | 133 | 336 | 136 | 336 | 8,956 | [`.args`](q4m2-l35s8d-8.args) · [`.env`](q4m2-l35s8d-8.env) |
+| `q4m1-l35s8d-8` | 1 | sparse, fallback | 358,887 | 103 | 277 | 104 | 277 | 6,741 | [`.args`](q4m1-l35s8d-8.args) · [`.env`](q4m1-l35s8d-8.env) |
 
 All four use the DFlash2 drafter (RadixArk, 7 draft tokens) quantised to W8A8, and the PLE table in host RAM. Dense is the faster form on both card counts and holds more KV; the sparse presets are for long prompts.
 
