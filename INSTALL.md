@@ -1,6 +1,6 @@
 # Install the b70.8 engine (the `l35` line)
 
-Release **0.35.0-b70.8**: vLLM `v0.35.0` with our patch set, for Intel Arc Pro B70 cards (Xe2, 32 GB). Everything below uses [uv](https://docs.astral.sh/uv/) and Python 3.12. Wheel hosting is `PENDING (Kal: wheel hosting)`: until a download place is named, the compiled wheels are built from source (section 4).
+Release **0.35.0-b70.8**: vLLM `v0.35.0` with our patch set, for Intel Arc Pro B70 cards (Xe2, 32 GB). Everything below uses [uv](https://docs.astral.sh/uv/) and Python 3.12. The compiled wheels are assets of the [GitHub release `v0.35.0-b70.8`](https://github.com/Lumnus/b70-flash-next/releases/tag/v0.35.0-b70.8) (a pre-release); section 3 downloads and verifies them, section 4 builds them from source instead.
 
 There are two ways to get the engine: (a) the fork branch `l35` of `Lumnus/vllm` plus our wheels (section 3), or (b) stock vLLM `v0.35.0` source plus our patch set, plus the same wheels (section 5).
 
@@ -31,12 +31,16 @@ The compiled wheels (kernels, Triton) and the optional vLLM wheel are built from
 
 1. Linux with the `xe` kernel driver (6.18 on the tested host), GuC 70.72.1 firmware.
 2. compute-runtime **26.40.40196.8**, IGC **2.42.6**, gmmlib **22.10.2**, from Intel's compute-runtime release packages. Older IGC lacks the dp4a operand-order fix the INT8 Triton path needs. When they live in their own directory, set `COMPUTE_RUNTIME` to its library directory and `serve.sh` puts it first on `LD_LIBRARY_PATH`.
-3. Python 3.12 and `uv`; glibc 2.31 or newer (the pinned `llguidance` wheel is `manylinux_2_31`; on an older glibc uv falls back to a Rust source build). The cards: 4 for the 4-card presets, 2 for the 2-card ones.
+3. Python 3.12 and `uv` (`curl -LsSf https://astral.sh/uv/install.sh | sh`, or `pip install uv`); glibc 2.31 or newer (the pinned `llguidance` wheel is `manylinux_2_31`; on an older glibc uv falls back to a Rust source build). The cards: 4 for the 4-card presets, 2 for the 2-card ones.
 4. Host RAM for pinned memory (the KV tier and the PLE table), and an NVMe volume for the 2-card presets: see [Host RAM](l35/README.md#host-ram).
 5. oneAPI DPC++ 2026.1 and `gcc-toolset-13` (or GCC 13) only to build the wheels yourself.
 
 ## 3. Install path (a): our fork branch
 
+0. The kit (requirements, presets, patches, `serve.sh`) is this repository. Fetch it once; the commands of sections 3, 5 and 8 run from its root:
+   ```bash
+   git clone -b b70.8 https://github.com/Lumnus/b70-flash-next.git /opt/b70/kit && cd /opt/b70/kit
+   ```
 1. The environment:
    ```bash
    uv venv --python 3.12 /opt/b70/venv
@@ -49,19 +53,37 @@ The compiled wheels (kernels, Triton) and the optional vLLM wheel are built from
    ```
    To install it into the environment instead (`VLLM_TARGET_DEVICE=xpu` selects the XPU build; `--no-build-isolation` uses the torch already in the environment):
    ```bash
-   VLLM_TARGET_DEVICE=xpu uv pip install --python /opt/b70/venv/bin/python --no-deps --no-build-isolation /opt/b70/vllm-l35
+   VLLM_TARGET_DEVICE=xpu SETUPTOOLS_SCM_PRETEND_VERSION=0.35.0+b70.l35.g3331e0ae9b \
+       uv pip install --python /opt/b70/venv/bin/python --no-deps --no-build-isolation /opt/b70/vllm-l35
    ```
-   Pin by commit when you need the exact tree: `git -C /opt/b70/vllm-l35 checkout 3331e0ae9b1d8ff6154d35f99627832bec971ed8`. The built vLLM wheel (section 4) installs the same way as the other two: `uv pip install --python /opt/b70/venv/bin/python --no-deps vllm-0.35.0+b70.l35.g3331e0ae9b.xpu-cp312-cp312-linux_x86_64.whl`; sha256 `36302ab89fdfa256f69ff25cee19e84b1e2850a8ab95a4f5307010877bf0f585`, 16,818,356 bytes. The presets run from the checkout (`VLLM_TREE`), so the wheel is optional.
-3. The kernels wheel (ours, compiled; stock `vllm_xpu_kernels 0.1.18` does not carry our ops and fails the presets):
+   Pin by commit when you need the exact tree: `git -C /opt/b70/vllm-l35 checkout 3331e0ae9b1d8ff6154d35f99627832bec971ed8`. Without the pretend version the install reads `0.35.1.dev...`. After an install into the environment, `vllm.__version__` carries the sha of the checkout's HEAD (path (b) below: `g4cc0dd4cb9`, the `v0.35.0` sha, because `git apply` leaves the tree uncommitted); the tree is what is equal, not the version string. The built vLLM wheel (below) installs the same way as the other two. The presets run from the checkout (`VLLM_TREE`), so the wheel is optional.
+3. Download the wheels from the release and verify them. All three are assets of `v0.35.0-b70.8`, with a `SHA256SUMS` file:
    ```bash
-   uv pip install --python /opt/b70/venv/bin/python --no-deps vllm_xpu_kernels-0.1.18+l35.k35h.611481e14-cp38-abi3-manylinux_2_28_x86_64.whl
+   mkdir -p /opt/b70/wheels && cd /opt/b70/wheels
+   REL=https://github.com/Lumnus/b70-flash-next/releases/download/v0.35.0-b70.8
+   curl -fLO "$REL/SHA256SUMS"
+   curl -fLO "$REL/vllm_xpu_kernels-0.1.18+l35.k35h.611481e14-cp38-abi3-manylinux_2_28_x86_64.whl"
+   curl -fLO "$REL/triton_xpu-3.9.1+gitcfbcbc60.l35-cp312-cp312-manylinux_2_28_x86_64.whl"
+   curl -fLO "$REL/vllm-0.35.0+b70.l35.g3331e0ae9b.xpu-cp312-cp312-linux_x86_64.whl"   # optional
+   sha256sum -c --ignore-missing SHA256SUMS
+   cd /opt/b70/kit
    ```
-   sha256 `71769c83288cbd1bcaea8ab14eeb49c352e10b3664761ef67453a5cfa98d7179`, 234,888,472 bytes. Download: `PENDING (Kal: wheel hosting)`. Build it in section 4.
+   | wheel | sha256 | bytes |
+   |---|---|---|
+   | `vllm_xpu_kernels-0.1.18+l35.k35h.611481e14-cp38-abi3-manylinux_2_28_x86_64.whl` | `71769c83288cbd1bcaea8ab14eeb49c352e10b3664761ef67453a5cfa98d7179` | 234,888,472 |
+   | `triton_xpu-3.9.1+gitcfbcbc60.l35-cp312-cp312-manylinux_2_28_x86_64.whl` | `fb3b6d8ebe5b900c66b2ebccc904837a397fb74c6e368e4f1495da53633f8b69` | 631,161,222 |
+   | `vllm-0.35.0+b70.l35.g3331e0ae9b.xpu-cp312-cp312-linux_x86_64.whl` (optional) | `36302ab89fdfa256f69ff25cee19e84b1e2850a8ab95a4f5307010877bf0f585` | 16,818,356 |
+
+   The kernels wheel is ours and compiled; stock `vllm_xpu_kernels 0.1.18` does not carry our ops and fails the presets:
+   ```bash
+   uv pip install --python /opt/b70/venv/bin/python --no-deps "/opt/b70/wheels/vllm_xpu_kernels-0.1.18+l35.k35h.611481e14-cp38-abi3-manylinux_2_28_x86_64.whl"
+   ```
+   To build it yourself instead: section 4.
 4. The Triton wheel (ours), after the stock `triton`, so its files win:
    ```bash
-   uv pip install --python /opt/b70/venv/bin/python --no-deps triton_xpu-3.9.1+gitcfbcbc60.l35-cp312-cp312-manylinux_2_28_x86_64.whl
+   uv pip install --python /opt/b70/venv/bin/python --no-deps "/opt/b70/wheels/triton_xpu-3.9.1+gitcfbcbc60.l35-cp312-cp312-manylinux_2_28_x86_64.whl"
    ```
-   sha256 `fb3b6d8ebe5b900c66b2ebccc904837a397fb74c6e368e4f1495da53633f8b69`, 631,161,222 bytes. Download: `PENDING (Kal: wheel hosting)`. Build it in section 4.
+   To build it yourself instead: section 4. The optional vLLM wheel installs with `uv pip install --python /opt/b70/venv/bin/python --no-deps /opt/b70/wheels/vllm-0.35.0+b70.l35.g3331e0ae9b.xpu-cp312-cp312-linux_x86_64.whl`.
 5. Check: `/opt/b70/venv/bin/python -c "import torch, vllm_xpu_kernels; print(torch.__version__, torch.xpu.device_count())"` lists your cards.
 
 ## 4. Build the wheels yourself
@@ -118,15 +140,15 @@ The patch set is one monolithic diff per repository, in [`l35/patches/`](l35/pat
 
 sha256 of each file is in [PROVENANCE](l35/PROVENANCE.md#1-code-and-binaries). The same diffs as compare views: [vLLM](https://github.com/Lumnus/vllm/compare/v0.35.0...l35), [kernels](https://github.com/Lumnus/vllm-xpu-kernels/compare/v0.1.18...l35), [Triton](https://github.com/Lumnus/intel-xpu-backend-for-triton/compare/787f62c901...l35).
 
-1. Stock vLLM at the tag, with the patch applied. The kit root is the current directory:
+1. Stock vLLM at the tag, with the patch applied. The kit is the clone of 3.0 (`/opt/b70/kit`):
    ```bash
-   KIT=$PWD
+   KIT=/opt/b70/kit
    git clone https://github.com/vllm-project/vllm.git /opt/b70/vllm-l35
    git -C /opt/b70/vllm-l35 checkout v0.35.0
    git -C /opt/b70/vllm-l35 apply --check "$KIT/l35/patches/vllm-v0.35.0-to-l35.patch"
    git -C /opt/b70/vllm-l35 apply "$KIT/l35/patches/vllm-v0.35.0-to-l35.patch"
    ```
-   The tree now equals `l35`; `git apply` leaves it uncommitted. The engine runs from this directory (`VLLM_TREE`), or install it as in 3.2 with `SETUPTOOLS_SCM_PRETEND_VERSION=0.35.0+b70.l35.g3331e0ae9b` set.
+   The tree now equals `l35`; `git apply` leaves it uncommitted. The engine runs from this directory (`VLLM_TREE`), or install it as in 3.2 with `SETUPTOOLS_SCM_PRETEND_VERSION=0.35.0+b70.l35.g3331e0ae9b` set (the version then reads `0.35.0+b70.l35.g4cc0dd4cb9`, see 3.2).
 2. The environment and the compiled wheels as in 3.1, 3.3 and 3.4: the vLLM patch does not replace them.
 3. To build the kernels and Triton wheels from upstream sources plus the patches instead of from our branches (the commands of section 4 with these checkouts):
    ```bash
@@ -171,8 +193,11 @@ Inside every preset: `ZE_FLAT_DEVICE_HIERARCHY=FLAT`, the `CCL_*` oneCCL switche
 
 `serve.sh` sources the preset's `.env`, reads its `.args` (one flag per line), serves the weights the `.env` names and appends your extra flags. It runs from the kit root so the chat-template paths resolve.
 
+If you installed vLLM into the environment (3.2, second form, or the vLLM wheel), do not set `VLLM_TREE`: a checkout on the path shadows the installed copy. `serve.sh` then runs the installed copy.
+
 ```bash
-export VENV=/opt/b70/venv VLLM_TREE=/opt/b70/vllm-l35
+export VENV=/opt/b70/venv VLLM_TREE=/opt/b70/vllm-l35   # run from the checkout; drop VLLM_TREE after an install
+cd /opt/b70/kit
 l35/engine/serve.sh qwen38-flash-next qfn4-l35d8d-8                      # D8-8, 4 cards, 16 slots, W4A8, dense
 l35/engine/serve.sh qwen38-flash-next qfn4-l35s8d-8                      # S8-8, 4 cards, sparse
 l35/engine/serve.sh qwen38-flash-next qfn4-l35d16d-8                     # D16-8, 4 cards, Intel W4A16, BF16
