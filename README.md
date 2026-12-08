@@ -44,6 +44,9 @@ Output tokens per second, aggregate, at 1, 4 and 8 concurrent streams; max is th
 The names: D is dense and S sparse attention. 8 is INT8 execution on the W4A8 checkpoint; 16 is BF16 execution on Intel's W4A16 AutoRound weights. Every Flash-Next preset runs the INT8 KV cache. The INT8 presets need the W4A8 checkpoint, `Qwen3.8-Flash-Next-W4A8-AutoRound` ([model page](l35/models/qwen38-flash-next/meta.md#weights)). On 2 cards the release ships the W4A8 presets.
 
 
+**Recommended preset:** `qfn4-l35d8d-8` on 4 cards -  dense, INT8 through W4A8 AutoRound checkpoint. Sparse runs about on par.
+
+
 **Notes and comments:**
 
 We recommend using the Intel AutoRound checkpoints. The recent releases of the engine are optimized to run on W4A8 quantization with full INT8 path. INT8 is the most optimal native math path for the Intel Xe2 GPUs, but also for most AMD and the older NVidia Ampere. While *FP4 and *FP8 are very popular they are only native to the last generations of NVidia. The Intel, AMD, and NV Ampere can only run natively BF16, INT8 and INT4. FP4/8 checkpoints help with smaller memory utilization for the model weights, but the GPUs upcast them to BF16 to compute them, and that's slower and heavier. 
@@ -53,6 +56,9 @@ For this engine, we've produced a W4A8 editions of the QFN & the Q4M models with
 Everything runs from one engine tree based on vLLM 0.35. Each preset is a set of switches on that tree: take the presets as they are, or compose your own from the same switches. The provided presets are relatively well tuned for performance and decode accuracy. The engine be downloaded via local vLLM fork or as a massive patchset on top of a stock vLLM 0.35. We run lots of custom code, and cherry picks from upstream PRs and other projects. The PR we submit to vLLM and the XPU-related repos are stuck without reviews for weeks, so the fork is the path of least friction.
 
 Non-English prompts can draw stray Chinese characters from Qwen3.8-Flash-Next. Every preset masks them at sampling time; the mask turns off when the user's own latest message is in Chinese or asks for it ([details](l35/models/qwen38-flash-next/meta.md#chinese-characters)).
+
+
+The current engine is functionally capable of running even GLM 5.3 Flash and DeepSeek 4.1 Flash, with expert on RAM & NVMes. Multi-tier EPLB and CPU support (AVX2/512), extensible KV, and all other features make it functionally possible, but prefill and decode speeds are unreasonably low compared to QFN to be worth to stay serving. We find it a bit pointless to block 4x B70s system serving model at 10-15 t/s, while it can decode at 800t/s with QFN. If you really want to see DSF and/or GLMF through this vLLM fork on your 4x B65/70 rigs, please, let us knowx... we have it somewhat working, it's just not merged in here ... 
 
 
 ## Run
@@ -74,7 +80,7 @@ Two ways to get the engine, both in [INSTALL.md](INSTALL.md): the fork branch, o
 4. The engine code: [github.com/Lumnus/vllm](https://github.com/Lumnus/vllm/tree/l35), kernels: [github.com/Lumnus/vllm-xpu-kernels](https://github.com/Lumnus/vllm-xpu-kernels/tree/l35).
 5. The b70.7 kit (vLLM 0.32, [`v0.32/`](v0.32/README.md)) and the l34 reference branch stay where they are.
 
-Built on [vLLM](https://github.com/vllm-project/vllm) and [vllm-xpu-kernels](https://github.com/vllm-project/vllm-xpu-kernels), on zhaohb's Qwen4Exp XPU branch and on [wu1ff's B70 chain](https://github.com/wu1ff/B70-LLM-Controller), with work from the people named in [credits](docs/credits.md).
+Built on [vLLM](https://github.com/vllm-project/vllm) and [vllm-xpu-kernels](https://github.com/vllm-project/vllm-xpu-kernels), with work from the people named in [credits](docs/credits.md).
 
 ## License
 
