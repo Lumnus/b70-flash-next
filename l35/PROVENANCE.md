@@ -1,14 +1,16 @@
-# PROVENANCE — l35, release 0.35.0rc2-b70.8
+# PROVENANCE — l35, release 0.35.0-b70.8
 
-Where the numbers on the l35 pages come from. Every number was measured by us on 4× Arc Pro B70 (AMD EPYC 7402, 256 GB RAM) with no other client on the engine. Engine = vLLM `l35` body `8b5c7c4e0fab0a93c586d261d0a8dee2b340432a` + kernels wheel `0.1.18+l35.k35h.611481e14` + Triton `3.9.1+gitcfbcbc60.l35` + compute-runtime 26.40.40196.8 / IGC 2.42.6.
+Where the numbers on the l35 pages come from. Every number was measured by us on 4× Arc Pro B70 (AMD EPYC 7402, 256 GB RAM) with no other client on the engine. Engine = vLLM `l35` body `8b5c7c4e0fab0a93c586d261d0a8dee2b340432a` + kernels wheel `0.1.18+l35.k35h.611481e14` + Triton `3.9.1+gitcfbcbc60.l35` + compute-runtime 26.40.40196.8 / IGC 2.42.6. The release line `l35` `3331e0ae9b` is the former `l35` `34534f032e` with the upstream tag `v0.35.0` merged in; its code is identical to `34534f032e`.
 
 ## 1. Code and binaries
 
 | piece | identity |
 |---|---|
-| vLLM | `Lumnus/vllm` `b70/v0.35.0rc2-b70.8` = `34534f032eea523ff28ea63bc28bd19762845023`; upstream base tag `v0.35.0rc2`. The release commit adds `reasoning_effort: ultra` to the accepted values and nothing on the serving path |
-| kernels | `Lumnus/vllm-xpu-kernels` `b70/v0.1.18-b70.8` = `611481e14f119481ee40965888b81a5197fe8d38`; wheel `vllm_xpu_kernels-0.1.18+l35.k35h.611481e14-cp38-abi3-manylinux_2_28_x86_64.whl`, 234,888,472 bytes, sha256 `71769c83288cbd1bcaea8ab14eeb49c352e10b3664761ef67453a5cfa98d7179` |
-| Triton | wheel `triton_xpu-3.9.1+gitcfbcbc60.l35`, sha256 `fb3b6d8ebe5b900c66b2ebccc904837a397fb74c6e368e4f1495da53633f8b69` |
+| vLLM | `Lumnus/vllm` `l35` = `3331e0ae9b1d8ff6154d35f99627832bec971ed8` (upstream `v0.35.0` plus ours); upstream base tag `v0.35.0` = `4cc0dd4cb95e7cbe783e2532778520cfda95b914`. The release adds `reasoning_effort: ultra` to the accepted values and nothing on the serving path |
+| vLLM wheel | `vllm-0.35.0+b70.l35.g3331e0ae9b.xpu-cp312-cp312-linux_x86_64.whl`, 16,818,356 bytes, sha256 `36302ab89fdfa256f69ff25cee19e84b1e2850a8ab95a4f5307010877bf0f585`; hosting `PENDING (Kal: wheel hosting)` |
+| kernels | `Lumnus/vllm-xpu-kernels` `l35` = `611481e14f119481ee40965888b81a5197fe8d38` (upstream base tag `v0.1.18` = `671f1202eb76a565406e915eab45c02ea76fadd5`); wheel `vllm_xpu_kernels-0.1.18+l35.k35h.611481e14-cp38-abi3-manylinux_2_28_x86_64.whl`, 234,888,472 bytes, sha256 `71769c83288cbd1bcaea8ab14eeb49c352e10b3664761ef67453a5cfa98d7179`; hosting `PENDING (Kal: wheel hosting)` |
+| Triton | `Lumnus/intel-xpu-backend-for-triton` `l35` = `cfbcbc607555e3d5d4e58359a93b336294d152af` (upstream base `787f62c901a734fdd6125892c7eb4d2adb2aa883`); wheel `triton_xpu-3.9.1+gitcfbcbc60.l35-cp312-cp312-manylinux_2_28_x86_64.whl`, 631,161,222 bytes, sha256 `fb3b6d8ebe5b900c66b2ebccc904837a397fb74c6e368e4f1495da53633f8b69`; hosting `PENDING (Kal: wheel hosting)` |
+| patch set | [`patches/`](patches/), `git diff <base> <l35>` per repository, applied to a fresh checkout of the base and tree-identical to `l35` in all three: `vllm-v0.35.0-to-l35.patch` (5,103,371 bytes, sha256 `090839193bc67614dc5577477767f300546deb6b91c0b64e7b8943e4b3c6f03a`), `vllm-xpu-kernels-v0.1.18-to-l35.patch` (1,776,468 bytes, sha256 `4b956474151f98bc025d2dd92dbc1923060fdfcba281828e705b5fe82f6ea77f`), `intel-xpu-backend-for-triton-787f62c9-to-l35.patch` (178,146 bytes, sha256 `499faa64c80209f0ad91b5296ded2f1e030feb3a1dbfcb9c9ca982684dd6c922`) |
 | W4A8 checkpoint | `Qwen3.8-Flash-Next-W4A8-AutoRound`, 29 own files and 31 unchanged shards, `MANIFEST.sha256` sha256 `0f62a5a8699dde502f7973d2263a1db5be8b711614b6f1e4cf1030e28a3f7ab8` |
 | presets | the `.env` / `.args` pairs here are the serving definitions, with host paths replaced by `/models` and `/cache` placeholders |
 

@@ -1,10 +1,10 @@
 # The l35 engine
 
-vLLM's `v0.35.0rc2` with zhaohb's Qwen4Exp XPU branch, the carried upstream PRs and our B70 work on top, for Intel Arc Pro B70 (32 GB). One tree serves every preset: card count, attention, execution precision, drafter and offload are flags and environment switches. The line merges upstream's release branch and its final tag as they land; it never rebases.
+vLLM's `v0.35.0` with zhaohb's Qwen4Exp XPU branch, the carried upstream PRs and our B70 work on top, for Intel Arc Pro B70 (32 GB). One tree serves every preset: card count, attention, execution precision, drafter and offload are flags and environment switches. The line merges upstream's release branch and its final tag as they land; it never rebases.
 
 | part | source | commit |
 |---|---|---|
-| vLLM | [`Lumnus/vllm`](https://github.com/Lumnus/vllm/tree/l35) branch `l35` | `34534f032eea523ff28ea63bc28bd19762845023` (version string `dev+b70.l35.g34534f032e`, see [provenance](PROVENANCE.md)) |
+| vLLM | [`Lumnus/vllm`](https://github.com/Lumnus/vllm/tree/l35) branch `l35` | `3331e0ae9b1d8ff6154d35f99627832bec971ed8` (version string `0.35.0+b70.l35.g3331e0ae9b` when built as a wheel, see [provenance](PROVENANCE.md)) |
 | vllm-xpu-kernels | [`Lumnus/vllm-xpu-kernels`](https://github.com/Lumnus/vllm-xpu-kernels/tree/l35) branch `l35` | `611481e14f119481ee40965888b81a5197fe8d38`, wheel `0.1.18+l35.k35h.611481e14` |
 | SYCL templates | [intel/sycl-tla](https://github.com/intel/sycl-tla) | `3091ee426b39e870c0f5f7499cbb24678b5a86aa` |
 

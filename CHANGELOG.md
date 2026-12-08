@@ -6,10 +6,10 @@ Versions are `<vLLM base>-b70.<N>`; N increases whenever the patch series change
 
 Nothing yet.
 
-## 0.35.0rc2-b70.8: the l35 line on vLLM `v0.35.0rc2`, composed W4A8 body, Qwen4-35B-A3B
+## 0.35.0-b70.8: the l35 line on vLLM `v0.35.0`, composed W4A8 body, Qwen4-35B-A3B
 
-- **Engine:** `Lumnus/vllm` branch `b70/v0.35.0rc2-b70.8` at `34534f032eea523ff28ea63bc28bd19762845023`, upstream `v0.35.0rc2` + zhaohb's Qwen4Exp XPU branch + the carried PRs + our changes + vllm #70068, run from the source tree. Kernels: `Lumnus/vllm-xpu-kernels` branch `b70/v0.1.18-b70.8` at `611481e14f`, wheel `0.1.18+l35.k35h.611481e14`. Triton `3.9.1+gitcfbcbc60.l35`. compute-runtime 26.40.40196.8 + IGC 2.42.6.
-- **Base:** vLLM `v0.34.1rc0` to `v0.35.0rc2` (10 commits between the l35 pack's last merge and the rc2 merge touch no XPU decode, sampling, spec-decode or MoE file).
+- **Engine:** `Lumnus/vllm` branch `l35` at `3331e0ae9b1d8ff6154d35f99627832bec971ed8`, upstream `v0.35.0` + zhaohb's Qwen4Exp XPU branch + the carried PRs + our changes + vllm #70068, run from the source tree; the same diff as one patch against stock `v0.35.0` in [`l35/patches/`](l35/patches/). Kernels: `Lumnus/vllm-xpu-kernels` branch `l35` at `611481e14f`, wheel `0.1.18+l35.k35h.611481e14`. Triton `3.9.1+gitcfbcbc60.l35`. compute-runtime 26.40.40196.8 + IGC 2.42.6.
+- **Base:** vLLM `v0.34.1rc0` to `v0.35.0` (10 commits between the l35 pack's last merge and the rc2 merge touch no XPU decode, sampling, spec-decode or MoE file; the `v0.35.0` tag merged into `l35` leaves the code identical to the rc2 release tree `34534f032e`).
 - **Kernels:** the W4A8 MoE persistent workspace (`VLLM_XPU_MOE_W4A8_WORKSPACE`, default 1); Intel's KV cache-op fixes (#749, #754); the QSA prefill union kernel and attn2 prefill tiling, off by default.
 - **Engine, sparse path:** the QSA attn2 partials workspace is bounded to 512-row launches and reserved by the memory profile; S8-8 and S16-8 hold 2.3 % and 5.5 % fewer KV tokens than the l35 pack and no longer risk the first long prefill.
 - **Engine, serving:** `reasoning_effort: ultra` accepted by the request Literal on the release tree `34534f032e` (Qwen3.8-Flash-Next's template maps it like `max`, both to `xhigh`; Qwen4-35B-A3B's own tree `8b5c7c4e0f` still refuses it with 400 until the same fix lands there, then its encoder maps it to `xhigh`); the extensible KV cache keeps the torch budget across a weight-update release; the DFlash2 drafter taps the next layer's attention input for SGLang-trained drafters (Qwen4-35B-A3B).

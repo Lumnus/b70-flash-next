@@ -2,7 +2,7 @@
 
 | part | where | version |
 |---|---|---|
-| vLLM engine | `Lumnus/vllm` branch `l35` | `34534f032e` = upstream `v0.35.0rc2` + zhaohb's Qwen4Exp XPU branch (vllm #61607) + the carried PRs + our changes; run from the source tree (`PYTHONPATH`) or installed as a wheel built from it ([INSTALL.md](../../INSTALL.md)) |
+| vLLM engine | `Lumnus/vllm` branch `l35` | `3331e0ae9b` = upstream `v0.35.0` + zhaohb's Qwen4Exp XPU branch (vllm #61607) + the carried PRs + our changes; run from the source tree (`PYTHONPATH`) or installed as a wheel built from it ([INSTALL.md](../../INSTALL.md)) |
 | XPU kernels | `Lumnus/vllm-xpu-kernels` branch `l35` | `611481e14f`, wheel `vllm_xpu_kernels-0.1.18+l35.k35h.611481e14-cp38-abi3-manylinux_2_28_x86_64.whl`, sha256 `71769c83288cbd1bcaea8ab14eeb49c352e10b3664761ef67453a5cfa98d7179` |
 | SYCL templates | intel/sycl-tla `3091ee426b` | built into the kernels wheel |
 | Triton | `triton_xpu 3.9.1+gitcfbcbc60.l35` | wheel sha256 `fb3b6d8ebe5b900c66b2ebccc904837a397fb74c6e368e4f1495da53633f8b69`, [below](#triton) |

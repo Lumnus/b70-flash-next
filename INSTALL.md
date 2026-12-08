@@ -1,6 +1,9 @@
 # Install the b70.8 engine (the `l35` line)
 
-Release **0.35.0rc2-b70.8**: vLLM `v0.35.0rc2` with our patch set, for Intel Arc Pro B70 cards (Xe2, 32 GB). Everything below uses [uv](https://docs.astral.sh/uv/) and Python 3.12.
+Release **0.35.0-b70.8**: vLLM `v0.35.0` with our patch set, for Intel Arc Pro B70 cards (Xe2, 32 GB). Everything below uses [uv](https://docs.astral.sh/uv/) and Python 3.12. Wheel hosting is `PENDING (Kal: wheel hosting)`: until a download place is named, the compiled wheels are built from source (section 4).
+
+There are two ways to get the engine: (a) the fork branch `l35` of `Lumnus/vllm` plus our wheels (section 3), or (b) stock vLLM `v0.35.0` source plus our patch set, plus the same wheels (section 5).
+
 ## 1. What is stock and what is ours
 
 The environment has three parts that are ours and everything else stock. Stock means a published wheel from PyPI, the PyTorch XPU index or the vLLM XPU index, pinned in [`l35/requirements-stock.txt`](l35/requirements-stock.txt).
@@ -13,7 +16,7 @@ The environment has three parts that are ours and everything else stock. Stock m
 | Intel runtimes | `intel-sycl-rt`, `intel-cmplr-lib-rt`, `intel-cmplr-lib-ur`, `intel-cmplr-lic-rt`, `intel-opencl-rt`, `dpcpp-cpp-rt`, `intel-openmp` `2026.2.0`; `oneccl` and `oneccl-devel` `2022.1.2`; `impi-rt 2021.18.1`; `mkl`, `onemkl-*` `2026.1.0`; `tbb 2023.1.0`; `tcmlib 1.5.0`; `umf 1.2.0`; `intel-pti 1.1.0`; `pyzes 0.1.3` | stock | PyPI |
 | `auto-round-lib` | `0.16.0` | stock | PyPI |
 | `transformers`, `numpy`, `numba`, `ray`, `xgrammar`, `compressed-tensors` and the rest | see the file | stock | PyPI |
-| **vLLM** | `0.35.0rc2-b70.8` (tree `34534f032eea523ff28ea63bc28bd19762845023`) | **ours** | [`Lumnus/vllm`](https://github.com/Lumnus/vllm) branch `l35`; upstream `v0.35.0rc2` (`c16520179720fa8b49a6c0af2333fee21c33bafc`) plus our patches |
+| **vLLM** | `0.35.0-b70.8` (`l35` `3331e0ae9b1d8ff6154d35f99627832bec971ed8`: `v0.35.0` plus ours) | **ours** | [`Lumnus/vllm`](https://github.com/Lumnus/vllm) branch `l35`; upstream `v0.35.0` (`4cc0dd4cb95e7cbe783e2532778520cfda95b914`) plus our patches |
 | **vllm-xpu-kernels** | `0.1.18+l35.k35h.611481e14` (`611481e14f119481ee40965888b81a5197fe8d38`) | **ours** | [`Lumnus/vllm-xpu-kernels`](https://github.com/Lumnus/vllm-xpu-kernels) branch `l35`; the compiled wheel |
 | **triton-xpu** | `3.9.1+gitcfbcbc60.l35` (`cfbcbc607555e3d5d4e58359a93b336294d152af`) | **ours** | `intel-xpu-backend-for-triton` at our `l35` branch; it overlays the stock `triton` files |
 
@@ -22,7 +25,7 @@ Two things about the stock half:
 1. torch `2.15.0+xpu` declares `intel-sycl-rt==2026.1.2` and `umf==1.1.0` in its metadata. The tested environment runs the 2026.2.0 runtimes the kernels wheel is built against, so the stock file is installed with `--no-deps` (its pins are complete). Resolving torch's own dependencies instead replaces the runtimes with the 2026.1 set.
 2. With `--extra-index-url` and `unsafe-best-match`, an unpinned `torch==2.15.0` resolves to the CUDA build on PyPI. The file pins `+xpu`; do not loosen it.
 
-The compiled wheel and the Triton wheel are built from our branches; section 4 builds them.
+The compiled wheels (kernels, Triton) and the optional vLLM wheel are built from our branches; section 4 builds them.
 
 ## 2. Host
 
@@ -48,20 +51,30 @@ The compiled wheel and the Triton wheel are built from our branches; section 4 b
    ```bash
    VLLM_TARGET_DEVICE=xpu uv pip install --python /opt/b70/venv/bin/python --no-deps --no-build-isolation /opt/b70/vllm-l35
    ```
-   Pin by commit when you need the exact tree: `git -C /opt/b70/vllm-l35 checkout 34534f032eea523ff28ea63bc28bd19762845023`.
+   Pin by commit when you need the exact tree: `git -C /opt/b70/vllm-l35 checkout 3331e0ae9b1d8ff6154d35f99627832bec971ed8`. The built vLLM wheel (section 4) installs the same way as the other two: `uv pip install --python /opt/b70/venv/bin/python --no-deps vllm-0.35.0+b70.l35.g3331e0ae9b.xpu-cp312-cp312-linux_x86_64.whl`; sha256 `36302ab89fdfa256f69ff25cee19e84b1e2850a8ab95a4f5307010877bf0f585`, 16,818,356 bytes. The presets run from the checkout (`VLLM_TREE`), so the wheel is optional.
 3. The kernels wheel (ours, compiled; stock `vllm_xpu_kernels 0.1.18` does not carry our ops and fails the presets):
    ```bash
    uv pip install --python /opt/b70/venv/bin/python --no-deps vllm_xpu_kernels-0.1.18+l35.k35h.611481e14-cp38-abi3-manylinux_2_28_x86_64.whl
    ```
-   sha256 `71769c83288cbd1bcaea8ab14eeb49c352e10b3664761ef67453a5cfa98d7179`, 234,888,472 bytes. Build it in section 4.
+   sha256 `71769c83288cbd1bcaea8ab14eeb49c352e10b3664761ef67453a5cfa98d7179`, 234,888,472 bytes. Download: `PENDING (Kal: wheel hosting)`. Build it in section 4.
 4. The Triton wheel (ours), after the stock `triton`, so its files win:
    ```bash
    uv pip install --python /opt/b70/venv/bin/python --no-deps triton_xpu-3.9.1+gitcfbcbc60.l35-cp312-cp312-manylinux_2_28_x86_64.whl
    ```
-   Build it in section 4.
+   sha256 `fb3b6d8ebe5b900c66b2ebccc904837a397fb74c6e368e4f1495da53633f8b69`, 631,161,222 bytes. Download: `PENDING (Kal: wheel hosting)`. Build it in section 4.
 5. Check: `/opt/b70/venv/bin/python -c "import torch, vllm_xpu_kernels; print(torch.__version__, torch.xpu.device_count())"` lists your cards.
 
-## 4. Build the two wheels yourself
+## 4. Build the wheels yourself
+
+**vLLM** (optional; pure Python on XPU, about a minute; run it after the environment of 3.1, which carries the build tools):
+
+```bash
+git clone -b l35 https://github.com/Lumnus/vllm.git /opt/b70/vllm-l35
+cd /opt/b70/vllm-l35
+git checkout 3331e0ae9b1d8ff6154d35f99627832bec971ed8
+export VLLM_TARGET_DEVICE=xpu SETUPTOOLS_SCM_PRETEND_VERSION=0.35.0+b70.l35.g3331e0ae9b
+uv build --wheel --no-build-isolation --python /opt/b70/venv/bin/python --out-dir /opt/b70/wheels
+```
 
 **vllm-xpu-kernels** (about 4 minutes with a warm ccache, much longer cold; `ccache` on `PATH`):
 
@@ -85,7 +98,7 @@ Toolchain of the release wheel: oneAPI 2026.1 (`icpx 2026.1.0.20260617`), GCC 13
 ```bash
 uv venv --python 3.12 /opt/b70/build-triton && uv pip install --python /opt/b70/build-triton/bin/python \
     setuptools wheel build 'cmake<4' ninja nanobind==2.10.2 lit pyelftools
-git clone <our intel-xpu-backend-for-triton fork> triton && git -C triton checkout cfbcbc607555e3d5d4e58359a93b336294d152af
+git clone https://github.com/Lumnus/intel-xpu-backend-for-triton.git triton && git -C triton checkout cfbcbc607555e3d5d4e58359a93b336294d152af
 cd triton
 export MAX_JOBS=8 TRITON_PARALLEL_LINK_JOBS=2 TRITON_WHEEL_NAME=triton-xpu TRITON_WHEEL_VERSION_SUFFIX="+l35"
 /opt/b70/build-triton/bin/python -m build --wheel --no-isolation
@@ -95,15 +108,36 @@ The wheel comes out as `triton_xpu-3.9.1+gitcfbcbc60.l35-cp312-cp312-manylinux_2
 
 ## 5. Install path (b): stock vLLM `v0.35.0` plus our patch set
 
-With vLLM `v0.35.0`:
+The patch set is one monolithic diff per repository, in [`l35/patches/`](l35/patches/), each against its upstream base. Every file was applied to a fresh checkout of its base and the resulting tree is identical to our `l35` tree.
 
-1. The patch set is the line's commits on top of the upstream tag, exported as a series:
+| patch | base | result | size |
+|---|---|---|---|
+| `vllm-v0.35.0-to-l35.patch` | vLLM tag `v0.35.0` | `l35` `3331e0ae9b` | 499 files, 124,817 lines |
+| `vllm-xpu-kernels-v0.1.18-to-l35.patch` | vllm-xpu-kernels tag `v0.1.18` | `l35` `611481e14f` | 173 files, 44,930 lines |
+| `intel-xpu-backend-for-triton-787f62c9-to-l35.patch` | intel-xpu-backend-for-triton `787f62c901` (upstream main of 2026-11-25) | `l35` `cfbcbc6075` | 25 files, 3,200 lines |
+
+sha256 of each file is in [PROVENANCE](l35/PROVENANCE.md#1-code-and-binaries). The same diffs as compare views: [vLLM](https://github.com/Lumnus/vllm/compare/v0.35.0...l35), [kernels](https://github.com/Lumnus/vllm-xpu-kernels/compare/v0.1.18...l35), [Triton](https://github.com/Lumnus/intel-xpu-backend-for-triton/compare/787f62c901...l35).
+
+1. Stock vLLM at the tag, with the patch applied. The kit root is the current directory:
    ```bash
-   git -C vllm fetch upstream --tags
-   git -C vllm format-patch -o l35/engine/patches/vllm v0.35.0..34534f032eea523ff28ea63bc28bd19762845023
+   KIT=$PWD
+   git clone https://github.com/vllm-project/vllm.git /opt/b70/vllm-l35
+   git -C /opt/b70/vllm-l35 checkout v0.35.0
+   git -C /opt/b70/vllm-l35 apply --check "$KIT/l35/patches/vllm-v0.35.0-to-l35.patch"
+   git -C /opt/b70/vllm-l35 apply "$KIT/l35/patches/vllm-v0.35.0-to-l35.patch"
    ```
-2. Check out stock vLLM at the tag, apply the series with `git am`, then install as in 3.2 (stock vLLM source from `https://github.com/vllm-project/vllm`, tag `v0.35.0`).
-3. The kernels and Triton wheels are still ours and compiled (3.3 and 3.4): the series does not replace them. The stock half is the same `l35/requirements-stock.txt`.
+   The tree now equals `l35`; `git apply` leaves it uncommitted. The engine runs from this directory (`VLLM_TREE`), or install it as in 3.2 with `SETUPTOOLS_SCM_PRETEND_VERSION=0.35.0+b70.l35.g3331e0ae9b` set.
+2. The environment and the compiled wheels as in 3.1, 3.3 and 3.4: the vLLM patch does not replace them.
+3. To build the kernels and Triton wheels from upstream sources plus the patches instead of from our branches (the commands of section 4 with these checkouts):
+   ```bash
+   git clone https://github.com/vllm-project/vllm-xpu-kernels.git
+   git -C vllm-xpu-kernels checkout v0.1.18
+   git -C vllm-xpu-kernels apply "$KIT/l35/patches/vllm-xpu-kernels-v0.1.18-to-l35.patch"
+   git clone https://github.com/intel/intel-xpu-backend-for-triton.git triton
+   git -C triton checkout 787f62c901a734fdd6125892c7eb4d2adb2aa883
+   git -C triton apply "$KIT/l35/patches/intel-xpu-backend-for-triton-787f62c9-to-l35.patch"
+   ```
+   Then build as in section 4 from `vllm-xpu-kernels` and `triton`. The stock half is the same `l35/requirements-stock.txt`.
 
 ## 6. Weights
 

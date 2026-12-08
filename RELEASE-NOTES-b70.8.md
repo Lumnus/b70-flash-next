@@ -1,8 +1,8 @@
-0.35.0rc2-b70.8 of b70-flash-next: vLLM `v0.35.0rc2` serving for Intel Arc Pro B70, Qwen3.8-Flash-Next on 4 and 2 cards, W4A8 and W4A16, dense and sparse, with the INT8 KV cache on every preset, and a one-card demo; Qwen3.6-35B-A3B and Qwen3.8-27B on 2 cards; Qwen4-35B-A3B on 2 cards and on one, dense and sparse.
+0.35.0-b70.8 of b70-flash-next: vLLM `v0.35.0` serving for Intel Arc Pro B70, Qwen3.8-Flash-Next on 4 and 2 cards, W4A8 and W4A16, dense and sparse, with the INT8 KV cache on every preset, and a one-card demo; Qwen3.6-35B-A3B and Qwen3.8-27B on 2 cards; Qwen4-35B-A3B on 2 cards and on one, dense and sparse.
 
 ## What's new against b70.7
 
-1. **New base: vLLM `v0.35.0rc2`.** b70.7 was on vLLM 0.32. The line merges upstream's release branch and its final tag as they land and never rebases. vllm #70068 is in.
+1. **New base: vLLM `v0.35.0`.** b70.7 was on vLLM 0.32. The line merges upstream's release branch and its final tag as they land and never rebases. vllm #70068 is in.
 2. **W4A8 execution** on Flash-Next: int4 expert weights with int8 activations on an Xe2 W4A8 grouped GEMM, W8A8 attention, linear attention, shared expert and head, and an 8-bit drafter, on a calibrated W4A8 AutoRound checkpoint (`Qwen3.8-Flash-Next-W4A8-AutoRound`).
 3. **INT8 KV per token and per head on every Flash-Next preset,** read natively in decode and in the chunked-prefill kernel. On 4 cards D8-8 holds 1,003,328 KV tokens; b70.7 D8-7 held 678,259.
 4. **A persistent W4A8 expert workspace.** The W4A8 MoE call keeps one buffer per device and dtype for the process instead of allocating per call; `VLLM_XPU_MOE_W4A8_WORKSPACE=0` restores the per-call temporaries.
@@ -16,7 +16,7 @@
 12. **Qwen3.6-35B-A3B and Qwen3.8-27B 2-card presets** on this engine, on upstream's eager model with breakable graphs for this model family on XPU (vllm #64687). Both run on cards 1 and 2 at port 8001 with vision on, one at a time.
 13. **Qwen4-35B-A3B** on 2 cards and on one, dense and sparse: Qwen's model as a W4A8 AutoRound-200 checkpoint (INT4 experts, INT8 attention, linear attention, shared expert, hyper-connections and head) with a W8A8 DFlash2 drafter (7 tokens), four presets: `q4m2-l35d8d-8`, `q4m1-l35d8d-8`, `q4m2-l35s8d-8` and the 1-card sparse fallback `q4m1-l35s8d-8` ([model page](l35/models/qwen4-35b-a3b/meta.md)).
 
-Engine `0.35.0rc2-b70.8` (branch `b70/v0.35.0rc2-b70.8` on `Lumnus/vllm`, `34534f032eea523ff28ea63bc28bd19762845023`); kernels `b70/v0.1.18-b70.8` (wheel `0.1.18+l35.k35h.611481e14`).
+Engine `0.35.0-b70.8` (branch `l35` on `Lumnus/vllm`, `3331e0ae9b1d8ff6154d35f99627832bec971ed8`); kernels branch `l35` on `Lumnus/vllm-xpu-kernels` at `611481e14f` (wheel `0.1.18+l35.k35h.611481e14`); Triton `3.9.1+gitcfbcbc60.l35`. The patch set against stock vLLM `v0.35.0` is in [`l35/patches/`](l35/patches/).
 
 ## Presets
 
