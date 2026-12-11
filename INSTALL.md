@@ -170,9 +170,22 @@ uv pip install --python /opt/b70/venv/bin/python --no-deps huggingface_hub   # a
 hf download Intel/Qwen3.8-Flash-Next-W4A16-AutoRound --revision 4c67bf68 --local-dir /models/qwen3.8-flash-next/W4A16-AutoRound
 hf download incoai/Qwen3.8-Flash-Next-DFlash2 --revision a22a1744 --local-dir /models/qwen3.8-flash-next/DFlash2
 hf download Lumnus/Qwen3.8-Flash-Next-W4A8-AutoRound --local-dir /models/qwen3.8-flash-next/Qwen3.8-Flash-Next-W4A8-AutoRound
+hf download Lumnus/Qwen3.8-Flash-Next-DFlash2-INT8 --local-dir /models/qwen3.8-flash-next/DFlash2-w8a8
 ```
 
-Derived files, built once from the downloads: the INT8 PLE table (`tools/build_int8_ple.py`, [docs/ple-int8.md](docs/ple-int8.md)) and the 8-bit drafter (`quantize_dflash2_w8a8.py`, see the Flash-Next page). The 2-card presets also build an expert store on NVMe at the first start.
+Qwen4-35B-A3B (the checkpoint carries its INT8 PLE table, tokenizer and chat template):
+
+```bash
+hf download Lumnus/Qwen4-35B-A3B-W4A8-AutoRound --local-dir /models/qwen4-35b-a3b/W4A8-AutoRound-200
+hf download Lumnus/Qwen4-35B-A3B-Dflash2-INT8 --local-dir /models/qwen4-35b-a3b/DFlash2-w8a8
+ln -s W4A8-AutoRound-200 /models/qwen4-35b-a3b/tokenizer-effortmap
+mkdir -p /models/qwen4-35b-a3b/int8-ple
+ln -s ../W4A8-AutoRound-200/ple_ngram_int8_rowscale.safetensors /models/qwen4-35b-a3b/int8-ple/
+```
+
+The published tokenizer takes the four native reasoning efforts; our serving copy also maps `minimal`, `medium`, `max` and `ultra` onto them.
+
+Derived files, built once from the downloads: the INT8 PLE table (`tools/build_int8_ple.py`, [docs/ple-int8.md](docs/ple-int8.md)) and, instead of downloading it, the 8-bit drafter (`quantize_dflash2_w8a8.py`, see the Flash-Next page; same bytes as `Lumnus/Qwen3.8-Flash-Next-DFlash2-INT8`). The 2-card presets also build an expert store on NVMe at the first start.
 
 ## 7. Environment
 

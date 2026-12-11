@@ -31,7 +31,7 @@ Output tokens per second, aggregate. Single is one stream; max is the highest ag
 | `qfn4-l35d16d-8` | 4 | dense, BF16 | 749,694 | 111 | 251 | - | 1,735 | 7,030 |
 | `qfn4-l35s16d-8` | 4 | sparse, BF16 | 659,872 | 113 | 251 | 640 | 1,507 | 6,298 |
 | `qfn4-l35s16d-8h` | 4 | sparse, BF16, vision on CPU | 660,391 | - | - | - | - | 6,269 |
-| `qfn2-l35d8d-8` | 2 | dense, INT8 | 1,134,273 | 25.6 | 56.3 | 42.6 | 100.9 | 2,752 |
+| `qfn2-l35d8d-8` | 2 | dense, INT8 | 1,104,144 | 25.6 | 56.3 | 42.6 | 100.9 | 2,752 |
 | `qfn2-l35s8d-8` | 2 | sparse, INT8 | 593,721 | - | - | - | - | - |
 | `qfn1-l35d8d-8` | 1 | dense, INT8, demo | 101,888 | 12.6 | 24.2 | 12.6 | 32.5 | 1,465 |
 | `q36-35b-l35-8` | 2 | Qwen3.6-35B-A3B | 1,028,942 | - | - | - | - | - |
@@ -62,6 +62,8 @@ The current engine is functionally capable of running even GLM 5.3 Flash and Dee
 
 
 ## Run
+
+The checkpoints and drafters are on Hugging Face, universal AutoRound / compressed-tensors builds that any INT8/INT4-capable engine loads: [Qwen3.8-Flash-Next-W4A8-AutoRound](https://huggingface.co/Lumnus/Qwen3.8-Flash-Next-W4A8-AutoRound) · [Qwen3.8-Flash-Next-DFlash2-INT8](https://huggingface.co/Lumnus/Qwen3.8-Flash-Next-DFlash2-INT8) · [Qwen4-35B-A3B-W4A8-AutoRound](https://huggingface.co/Lumnus/Qwen4-35B-A3B-W4A8-AutoRound) · [Qwen4-35B-A3B-Dflash2-INT8](https://huggingface.co/Lumnus/Qwen4-35B-A3B-Dflash2-INT8).
 
 Install the stack and fetch the weights ([INSTALL.md](INSTALL.md)), then:
 
