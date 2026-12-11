@@ -13,7 +13,7 @@ Aggregate output tok/s. Single is one stream; max is the highest aggregate measu
 | `qfn4-l35d16d-8` | 4 | dense, BF16 | 749,694 | 111 | 251 | - | 1,735 | 7,030 | [`.args`](qfn4-l35d16d-8.args) · [`.env`](qfn4-l35d16d-8.env) |
 | `qfn4-l35s16d-8` | 4 | sparse, BF16 | 659,872 | 113 | 251 | 640 | 1,507 | 6,298 | [`.args`](qfn4-l35s16d-8.args) · [`.env`](qfn4-l35s16d-8.env) |
 | `qfn4-l35s16d-8h` | 4 | sparse, BF16, vision on CPU | 660,391 | - | - | - | - | 6,269 | [`.args`](qfn4-l35s16d-8h.args) · [`.env`](qfn4-l35s16d-8h.env) |
-| `qfn2-l35d8d-8` | 2 | dense, INT8 | 1,134,273 | 25.6 | 56.3 | 42.6 | 100.9 | 2,752 | [`.args`](qfn2-l35d8d-8.args) · [`.env`](qfn2-l35d8d-8.env) |
+| `qfn2-l35d8d-8` | 2 | dense, INT8 | 1,104,144 | 25.6 | 56.3 | 42.6 | 100.9 | 2,752 | [`.args`](qfn2-l35d8d-8.args) · [`.env`](qfn2-l35d8d-8.env) |
 | `qfn2-l35s8d-8` | 2 | sparse, INT8 | 593,721 | - | - | - | - | - | [`.args`](qfn2-l35s8d-8.args) · [`.env`](qfn2-l35s8d-8.env) |
 | `qfn1-l35d8d-8` | 1 | dense, INT8, demo | 101,888 | 12.6 | 24.2 | 12.6 | 32.5 | 1,465 | [`.args`](qfn1-l35d8d-8.args) · [`.env`](qfn1-l35d8d-8.env) |
 
@@ -24,7 +24,7 @@ Aggregate output tok/s. Single is one stream; max is the highest aggregate measu
 | `qfn4-l35d16d-8` | Intel W4A16 AutoRound, FP8 head | BF16 | host RAM | 128 GiB | 749,694 |
 | `qfn4-l35s16d-8` | Intel W4A16 AutoRound, FP8 head | BF16 | host RAM | 128 GiB | 659,872 |
 | `qfn4-l35s16d-8h` | Intel W4A16 AutoRound, FP8 head | BF16 | host RAM | 128 GiB | 660,391 |
-| `qfn2-l35d8d-8` | W4A8 | W8A8 | NVMe | 8 GiB | 1,134,273 |
+| `qfn2-l35d8d-8` | W4A8 | W8A8 | NVMe | 8 GiB | 1,104,144 |
 | `qfn2-l35s8d-8` | W4A8, the QSA indexer projection to INT8 at load | W8A8 | NVMe | 8 GiB | 593,721 |
 | `qfn1-l35d8d-8` | W4A8 | W8A8 | NVMe | none | 101,888 |
 

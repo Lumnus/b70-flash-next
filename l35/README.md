@@ -4,7 +4,7 @@ vLLM's `v0.35.0` with zhaohb's Qwen4Exp XPU branch, the carried upstream PRs and
 
 | part | source | commit |
 |---|---|---|
-| vLLM | [`Lumnus/vllm`](https://github.com/Lumnus/vllm/tree/l35) branch `l35` | `3331e0ae9b1d8ff6154d35f99627832bec971ed8` (version string `0.35.0+b70.l35.g3331e0ae9b` when built as a wheel, see [provenance](PROVENANCE.md)) |
+| vLLM | [`Lumnus/vllm`](https://github.com/Lumnus/vllm/tree/l35) branch `l35` | `61d9f4f8e0768b73287469960ee184451376cfac` (version string `0.35.0+b70.l35.g61d9f4f8e0` when built as a wheel, see [provenance](PROVENANCE.md)) |
 | vllm-xpu-kernels | [`Lumnus/vllm-xpu-kernels`](https://github.com/Lumnus/vllm-xpu-kernels/tree/l35) branch `l35` | `611481e14f119481ee40965888b81a5197fe8d38`, wheel `0.1.18+l35.k35h.611481e14` |
 | SYCL templates | [intel/sycl-tla](https://github.com/intel/sycl-tla) | `3091ee426b39e870c0f5f7499cbb24678b5a86aa` |
 

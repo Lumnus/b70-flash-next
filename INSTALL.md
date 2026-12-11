@@ -16,7 +16,7 @@ The environment has three parts that are ours and everything else stock. Stock m
 | Intel runtimes | `intel-sycl-rt`, `intel-cmplr-lib-rt`, `intel-cmplr-lib-ur`, `intel-cmplr-lic-rt`, `intel-opencl-rt`, `dpcpp-cpp-rt`, `intel-openmp` `2026.2.0`; `oneccl` and `oneccl-devel` `2022.1.2`; `impi-rt 2021.18.1`; `mkl`, `onemkl-*` `2026.1.0`; `tbb 2023.1.0`; `tcmlib 1.5.0`; `umf 1.2.0`; `intel-pti 1.1.0`; `pyzes 0.1.3` | stock | PyPI |
 | `auto-round-lib` | `0.16.0` | stock | PyPI |
 | `transformers`, `numpy`, `numba`, `ray`, `xgrammar`, `compressed-tensors` and the rest | see the file | stock | PyPI |
-| **vLLM** | `0.35.0-b70.8` (`l35` `3331e0ae9b1d8ff6154d35f99627832bec971ed8`: `v0.35.0` plus ours) | **ours** | [`Lumnus/vllm`](https://github.com/Lumnus/vllm) branch `l35`; upstream `v0.35.0` (`4cc0dd4cb95e7cbe783e2532778520cfda95b914`) plus our patches |
+| **vLLM** | `0.35.0-b70.8` (`l35` `61d9f4f8e0768b73287469960ee184451376cfac`: `v0.35.0` plus ours) | **ours** | [`Lumnus/vllm`](https://github.com/Lumnus/vllm) branch `l35`; upstream `v0.35.0` (`4cc0dd4cb95e7cbe783e2532778520cfda95b914`) plus our patches |
 | **vllm-xpu-kernels** | `0.1.18+l35.k35h.611481e14` (`611481e14f119481ee40965888b81a5197fe8d38`) | **ours** | [`Lumnus/vllm-xpu-kernels`](https://github.com/Lumnus/vllm-xpu-kernels) branch `l35`; the compiled wheel |
 | **triton-xpu** | `3.9.1+gitcfbcbc60.l35` (`cfbcbc607555e3d5d4e58359a93b336294d152af`) | **ours** | `intel-xpu-backend-for-triton` at our `l35` branch; it overlays the stock `triton` files |
 
@@ -53,10 +53,10 @@ The compiled wheels (kernels, Triton) and the optional vLLM wheel are built from
    ```
    To install it into the environment instead (`VLLM_TARGET_DEVICE=xpu` selects the XPU build; `--no-build-isolation` uses the torch already in the environment):
    ```bash
-   VLLM_TARGET_DEVICE=xpu SETUPTOOLS_SCM_PRETEND_VERSION=0.35.0+b70.l35.g3331e0ae9b \
+   VLLM_TARGET_DEVICE=xpu SETUPTOOLS_SCM_PRETEND_VERSION=0.35.0+b70.l35.g61d9f4f8e0 \
        uv pip install --python /opt/b70/venv/bin/python --no-deps --no-build-isolation /opt/b70/vllm-l35
    ```
-   Pin by commit when you need the exact tree: `git -C /opt/b70/vllm-l35 checkout 3331e0ae9b1d8ff6154d35f99627832bec971ed8`. Without the pretend version the install reads `0.35.1.dev...`. After an install into the environment, `vllm.__version__` carries the sha of the checkout's HEAD (path (b) below: `g4cc0dd4cb9`, the `v0.35.0` sha, because `git apply` leaves the tree uncommitted); the tree is what is equal, not the version string. The built vLLM wheel (below) installs the same way as the other two. The presets run from the checkout (`VLLM_TREE`), so the wheel is optional.
+   Pin by commit when you need the exact tree: `git -C /opt/b70/vllm-l35 checkout 61d9f4f8e0768b73287469960ee184451376cfac`. Without the pretend version the install reads `0.35.1.dev...`. After an install into the environment, `vllm.__version__` carries the sha of the checkout's HEAD (path (b) below: `g4cc0dd4cb9`, the `v0.35.0` sha, because `git apply` leaves the tree uncommitted); the tree is what is equal, not the version string. The built vLLM wheel (below) installs the same way as the other two. The presets run from the checkout (`VLLM_TREE`), so the wheel is optional.
 3. Download the wheels from the release and verify them. All three are assets of `v0.35.0-b70.8`, with a `SHA256SUMS` file:
    ```bash
    mkdir -p /opt/b70/wheels && cd /opt/b70/wheels
@@ -64,7 +64,7 @@ The compiled wheels (kernels, Triton) and the optional vLLM wheel are built from
    curl -fLO "$REL/SHA256SUMS"
    curl -fLO "$REL/vllm_xpu_kernels-0.1.18+l35.k35h.611481e14-cp38-abi3-manylinux_2_28_x86_64.whl"
    curl -fLO "$REL/triton_xpu-3.9.1+gitcfbcbc60.l35-cp312-cp312-manylinux_2_28_x86_64.whl"
-   curl -fLO "$REL/vllm-0.35.0+b70.l35.g3331e0ae9b.xpu-cp312-cp312-linux_x86_64.whl"   # optional
+   curl -fLO "$REL/vllm-0.35.0+b70.l35.g61d9f4f8e0.xpu-cp312-cp312-linux_x86_64.whl"   # optional
    sha256sum -c --ignore-missing SHA256SUMS
    cd /opt/b70/kit
    ```
@@ -72,7 +72,7 @@ The compiled wheels (kernels, Triton) and the optional vLLM wheel are built from
    |---|---|---|
    | `vllm_xpu_kernels-0.1.18+l35.k35h.611481e14-cp38-abi3-manylinux_2_28_x86_64.whl` | `71769c83288cbd1bcaea8ab14eeb49c352e10b3664761ef67453a5cfa98d7179` | 234,888,472 |
    | `triton_xpu-3.9.1+gitcfbcbc60.l35-cp312-cp312-manylinux_2_28_x86_64.whl` | `fb3b6d8ebe5b900c66b2ebccc904837a397fb74c6e368e4f1495da53633f8b69` | 631,161,222 |
-   | `vllm-0.35.0+b70.l35.g3331e0ae9b.xpu-cp312-cp312-linux_x86_64.whl` (optional) | `36302ab89fdfa256f69ff25cee19e84b1e2850a8ab95a4f5307010877bf0f585` | 16,818,356 |
+   | `vllm-0.35.0+b70.l35.g61d9f4f8e0.xpu-cp312-cp312-linux_x86_64.whl` (optional) | `b04e431c11f756788701670e2778eab4d03b913dc79d51bc40c0f719e17a1b0f` | 16,818,662 |
 
    The kernels wheel is ours and compiled; stock `vllm_xpu_kernels 0.1.18` does not carry our ops and fails the presets:
    ```bash
@@ -83,7 +83,7 @@ The compiled wheels (kernels, Triton) and the optional vLLM wheel are built from
    ```bash
    uv pip install --python /opt/b70/venv/bin/python --no-deps "/opt/b70/wheels/triton_xpu-3.9.1+gitcfbcbc60.l35-cp312-cp312-manylinux_2_28_x86_64.whl"
    ```
-   To build it yourself instead: section 4. The optional vLLM wheel installs with `uv pip install --python /opt/b70/venv/bin/python --no-deps /opt/b70/wheels/vllm-0.35.0+b70.l35.g3331e0ae9b.xpu-cp312-cp312-linux_x86_64.whl`.
+   To build it yourself instead: section 4. The optional vLLM wheel installs with `uv pip install --python /opt/b70/venv/bin/python --no-deps /opt/b70/wheels/vllm-0.35.0+b70.l35.g61d9f4f8e0.xpu-cp312-cp312-linux_x86_64.whl`.
 5. Check: `/opt/b70/venv/bin/python -c "import torch, vllm_xpu_kernels; print(torch.__version__, torch.xpu.device_count())"` lists your cards.
 
 ## 4. Build the wheels yourself
@@ -93,8 +93,8 @@ The compiled wheels (kernels, Triton) and the optional vLLM wheel are built from
 ```bash
 git clone -b l35 https://github.com/Lumnus/vllm.git /opt/b70/vllm-l35
 cd /opt/b70/vllm-l35
-git checkout 3331e0ae9b1d8ff6154d35f99627832bec971ed8
-export VLLM_TARGET_DEVICE=xpu SETUPTOOLS_SCM_PRETEND_VERSION=0.35.0+b70.l35.g3331e0ae9b
+git checkout 61d9f4f8e0768b73287469960ee184451376cfac
+export VLLM_TARGET_DEVICE=xpu SETUPTOOLS_SCM_PRETEND_VERSION=0.35.0+b70.l35.g61d9f4f8e0
 uv build --wheel --no-build-isolation --python /opt/b70/venv/bin/python --out-dir /opt/b70/wheels
 ```
 
@@ -134,7 +134,7 @@ The patch set is one monolithic diff per repository, in [`l35/patches/`](l35/pat
 
 | patch | base | result | size |
 |---|---|---|---|
-| `vllm-v0.35.0-to-l35.patch` | vLLM tag `v0.35.0` | `l35` `3331e0ae9b` | 499 files, 124,817 lines |
+| `vllm-v0.35.0-to-l35.patch` | vLLM tag `v0.35.0` | `l35` `61d9f4f8e0` | 499 files, 124,952 lines |
 | `vllm-xpu-kernels-v0.1.18-to-l35.patch` | vllm-xpu-kernels tag `v0.1.18` | `l35` `611481e14f` | 173 files, 44,930 lines |
 | `intel-xpu-backend-for-triton-787f62c9-to-l35.patch` | intel-xpu-backend-for-triton `787f62c901` (upstream main of 2026-11-25) | `l35` `cfbcbc6075` | 25 files, 3,200 lines |
 
@@ -148,7 +148,7 @@ sha256 of each file is in [PROVENANCE](l35/PROVENANCE.md#1-code-and-binaries). T
    git -C /opt/b70/vllm-l35 apply --check "$KIT/l35/patches/vllm-v0.35.0-to-l35.patch"
    git -C /opt/b70/vllm-l35 apply "$KIT/l35/patches/vllm-v0.35.0-to-l35.patch"
    ```
-   The tree now equals `l35`; `git apply` leaves it uncommitted. The engine runs from this directory (`VLLM_TREE`), or install it as in 3.2 with `SETUPTOOLS_SCM_PRETEND_VERSION=0.35.0+b70.l35.g3331e0ae9b` set (the version then reads `0.35.0+b70.l35.g4cc0dd4cb9`, see 3.2).
+   The tree now equals `l35`; `git apply` leaves it uncommitted. The engine runs from this directory (`VLLM_TREE`), or install it as in 3.2 with `SETUPTOOLS_SCM_PRETEND_VERSION=0.35.0+b70.l35.g61d9f4f8e0` set (the version then reads `0.35.0+b70.l35.g4cc0dd4cb9`, see 3.2).
 2. The environment and the compiled wheels as in 3.1, 3.3 and 3.4: the vLLM patch does not replace them.
 3. To build the kernels and Triton wheels from upstream sources plus the patches instead of from our branches (the commands of section 4 with these checkouts):
    ```bash
