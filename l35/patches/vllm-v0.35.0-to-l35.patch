@@ -57912,10 +57912,10 @@ index 97a17a38bc..ec8a6c44b8 100644
      assert region.pinned_addresses == []
 diff --git a/tests/v1/worker/test_xpu_extensible_kv_cache.py b/tests/v1/worker/test_xpu_extensible_kv_cache.py
 new file mode 100644
-index 0000000000..81d5cd523d
+index 0000000000..bf397635df
 --- /dev/null
 +++ b/tests/v1/worker/test_xpu_extensible_kv_cache.py
-@@ -0,0 +1,2324 @@
+@@ -0,0 +1,2406 @@
 +# SPDX-License-Identifier: Apache-2.0
 +# SPDX-FileCopyrightText: Copyright contributors to the vLLM project
 +"""The extensible KV cache's XPU path, run on the CPU against a fake of the
@@ -58311,6 +58311,10 @@ index 0000000000..81d5cd523d
 +    # XPU keeps the allocated peak, not the torch reservation growth.
 +    assert module.KV_CACHE_KEEP_RESERVE_GROWTH is (platform != "xpu")
 +    assert defaults["keep_reserve_growth"] is (platform != "xpu")
++    # XPU also keeps room for the allocator's fragmentation above the peak.
++    fragmentation = 0.5 if platform == "xpu" else 0.0
++    assert module.KV_CACHE_FRAGMENTATION_FRACTION == fragmentation
++    assert defaults["fragmentation_fraction"] == fragmentation
 +
 +
 +@pytest.mark.parametrize("platform", list(PLATFORM_MARGINS))
@@ -58336,12 +58340,18 @@ index 0000000000..81d5cd523d
 +    floor, fraction = PLATFORM_MARGINS[platform]
 +    non_kv_used = init_free - free - committed
 +    margin = max(floor, int(transient * fraction))
-+    expected = min(requested - non_kv_used, free + committed - margin) - transient
++    fragmentation = int(transient * (0.5 if platform == "xpu" else 0.0))
++    expected = (
++        min(requested - non_kv_used, free + committed - margin)
++        - transient
++        - fragmentation
++    )
 +    assert result == expected
 +    # The device headroom binds on CUDA and ROCm (5.14 GiB in the card log for
-+    # CUDA's margin); the budget binds on XPU, where no margin is held back.
++    # CUDA's margin); the budget binds on XPU, where no margin is held back
++    # and half the peak is kept for the allocator's fragmentation.
 +    if platform == "xpu":
-+        assert result == requested - non_kv_used - transient
++        assert result == requested - non_kv_used - transient - fragmentation
 +    else:
 +        assert result == free + committed - margin - transient
 +
@@ -58358,12 +58368,18 @@ index 0000000000..81d5cd523d
 +    sizes = {
 +        name: _import_with_platform(
 +            monkeypatch, rocm=name == "rocm", xpu=name == "xpu"
-+        ).measure_kv_cache_bytes(**kwargs)
++        ).measure_kv_cache_bytes(**kwargs, fragmentation_fraction=0.0)
 +        for name in PLATFORM_MARGINS
 +    }
 +    assert sizes["xpu"] > sizes["cuda"] > sizes["rocm"]
 +    # The transient peak is still kept free in full on XPU.
 +    assert sizes["xpu"] <= int(28.18 * gib) - kwargs["transient_peak_bytes"]
++    # The fragmentation allowance takes half the peak off that.
++    xpu = _import_with_platform(monkeypatch, rocm=False, xpu=True)
++    assert (
++        sizes["xpu"] - xpu.measure_kv_cache_bytes(**kwargs)
++        == kwargs["transient_peak_bytes"] // 2
++    )
 +
 +
 +@pytest.mark.parametrize("platform", list(PLATFORM_MARGINS))
@@ -58387,16 +58403,19 @@ index 0000000000..81d5cd523d
 +    result = module.measure_kv_cache_bytes(**kwargs, torch_reserve_growth_bytes=growth)
 +    if platform == "xpu":
 +        # The growth above the peak does not reduce the cache; the margin
-+        # is the non-torch reserve.
-+        assert result == without == int(7.28 * gib) - (1 << 28) - peak
-+        assert module.kept_transient_bytes(peak, growth) == peak
++        # is the non-torch reserve, and half the peak is kept for the
++        # allocator's fragmentation.
++        allowance = int(peak * 0.5)
++        assert result == without == int(7.28 * gib) - (1 << 28) - peak - allowance
++        assert module.kept_transient_bytes(peak, growth) == peak + allowance
 +    else:
 +        assert without - result == growth - peak
 +        assert module.kept_transient_bytes(peak, growth) == growth
 +    # Explicitly either way, on every platform.
-+    assert module.kept_transient_bytes(peak, growth, False) == peak
-+    assert module.kept_transient_bytes(peak, growth, True) == growth
-+    assert module.kept_transient_bytes(growth, peak, True) == growth
++    assert module.kept_transient_bytes(peak, growth, False, 0.0) == peak
++    assert module.kept_transient_bytes(peak, growth, True, 0.0) == growth
++    assert module.kept_transient_bytes(growth, peak, True, 0.0) == growth
++    assert module.kept_transient_bytes(peak, growth, True, 0.5) == growth + peak // 2
 +
 +
 +@pytest.mark.parametrize("requested", [None, True, False])
@@ -60238,8 +60257,71 @@ index 0000000000..81d5cd523d
 +    assert left_free >= module.KV_CACHE_NON_TORCH_RESERVE_BYTES
 +    assert 552 * mib + 80 * mib <= torch_room
 +    assert 179 * mib <= left_free
-+    # The cost: the cache gives up the reserve, nothing more.
-+    assert free - num_blocks * block - peak - (1 << 28) < block
++    # The cost: the cache gives up the reserve and the fragmentation allowance,
++    # nothing more.
++    allowance = int(peak * 0.5)
++    assert torch_room >= peak + allowance
++    assert free - num_blocks * block - peak - allowance - (1 << 28) < block
++
++
++def test_xpu_sizing_holds_the_four_card_long_prefill_fragmentation(monkeypatch):
++    """The 4-card Arc Pro B70 boot whose first 8K prefill failed (llmbench runs
++    320 and 321, vLLM l35 61d9f4f8e0, kernel 7.3.8, utilization 1.0): 8.83 GiB
++    free after warmup, a 1.15 GiB allocated transient peak, torch reserving
++    18.32 GiB, so a cap of 19.47 GiB. Serving reached 18.85 GiB allocated and
++    0.58 GiB reserved but unallocated at the cap, and a 116 MiB request found
++    no free block. The cap must leave room for the allocated bytes, the
++    stranded 0.58 GiB and that request, with the non-torch reserve still free."""
++    module = _import_with_platform(monkeypatch, rocm=False, xpu=True)
++    mib, gib = 1 << 20, 1 << 30
++    free, peak, reserved = int(8.83 * gib), int(1.15 * gib), int(18.32 * gib)
++    block = int(0.8 * mib)
++    limits: list[int | None] = []
++    kv_cache = SimpleNamespace(
++        reserved_headroom_bytes=peak,
++        torch_reserve_growth_bytes=int(1.29 * gib),
++        physical_bytes=0,
++        bytes_per_block=block,
++        blocks_within=lambda num_bytes: num_bytes // block,
++        physical_bytes_for=lambda num_blocks: num_blocks * block,
++        set_torch_memory_limit=limits.append,
++    )
++    accelerator = module.torch.accelerator
++    monkeypatch.setattr(accelerator, "synchronize", lambda *args: None)
++    monkeypatch.setattr(accelerator, "empty_cache", lambda: None)
++    monkeypatch.setattr(accelerator, "memory_reserved", lambda *args: reserved)
++    monkeypatch.setattr(
++        module,
++        "current_platform",
++        SimpleNamespace(
++            is_rocm=lambda: False,
++            is_xpu=lambda: True,
++            free_device_memory=lambda device: free,
++        ),
++    )
++    monkeypatch.setattr(
++        module, "reserve_mm_ipc_gpu_memory", lambda available, *args: available
++    )
++    vllm_config = SimpleNamespace(
++        model_config=SimpleNamespace(multimodal_config=None),
++        parallel_config=SimpleNamespace(),
++        cache_config=SimpleNamespace(gpu_memory_utilization=None),
++        kv_transfer_config=None,
++    )
++
++    num_blocks = module.measure_kv_cache_blocks(
++        kv_cache,
++        vllm_config,
++        torch.device("cpu"),
++        init_free_memory=int(28.77 * gib),
++        requested_memory=int(30.3 * gib),
++    )
++
++    cap = limits[-1]
++    needed = int((18.85 + 0.58 + 0.116) * gib)
++    assert cap >= needed
++    left_free = free - num_blocks * block - (cap - reserved)
++    assert left_free >= module.KV_CACHE_NON_TORCH_RESERVE_BYTES
 diff --git a/tests/v1/worker/test_xpu_kv_cache_shrink.py b/tests/v1/worker/test_xpu_kv_cache_shrink.py
 new file mode 100644
 index 0000000000..2b8b474ae4
@@ -117972,7 +118054,7 @@ index 3421761e2e..86ef1ffe3a 100644
          self.store_stream = torch.cuda.Stream(priority=low_pri)
  
 diff --git a/vllm/v1/worker/extensible_kv_cache.py b/vllm/v1/worker/extensible_kv_cache.py
-index bdb3969b42..8a2d404709 100644
+index bdb3969b42..310ada31f1 100644
 --- a/vllm/v1/worker/extensible_kv_cache.py
 +++ b/vllm/v1/worker/extensible_kv_cache.py
 @@ -5,11 +5,11 @@
@@ -117989,7 +118071,7 @@ index bdb3969b42..8a2d404709 100644
  
  import torch
  
-@@ -60,20 +60,94 @@ logger = init_logger(__name__)
+@@ -60,20 +60,106 @@ logger = init_logger(__name__)
  # first prefill of an 8B model needed over 25% beyond its allocated peak before
  # the allocator could serve it, and adversarial workloads reached up to 45%.
  # ROCr also maps kernel scratch outside the allocator when a kernel first needs
@@ -118028,6 +118110,18 @@ index bdb3969b42..8a2d404709 100644
 +# bursts with and without prefix hits, structured output, needles at 32K and
 +# 120K, spec decode at 7 drafts) without an allocation failure.
 +KV_CACHE_KEEP_RESERVE_GROWTH = not current_platform.is_xpu()
++# Share of the profiled transient peak kept free on top of it, so that the
++# torch cap leaves room for the allocator's fragmentation. The profiled peak
++# counts allocated bytes; a real long prefill also strands cached segments the
++# next block-sized request cannot use. On Arc Pro B70 (4 cards, the hybrid MoE
++# at tensor parallel 4, W4A8 experts, INT8 KV, DFlash at 7 drafts) the first 8K
++# prefill failed a 118 MiB request with torch at its cap: 18.85 GiB allocated
++# plus 0.58 GiB reserved but unallocated, against a 1.15 GiB peak, which is
++# 0.5 of the peak. Before the cap fix the same boot let torch reserve 0.5 GiB
++# more than sized, by the fraction error the fix removed, and did not fail
++# there. Platforms whose margin already scales with the peak keep nothing
++# extra.
++KV_CACHE_FRAGMENTATION_FRACTION = 0.5 if current_platform.is_xpu() else 0.0
  # Part of the margin kept for allocations outside torch's caching allocator
  # (kernel scratch, NCCL/RCCL buffers, lazily loaded code objects); the
  # allocator is capped to leave it free. The rest absorbs torch's fragmentation,
@@ -118089,7 +118183,7 @@ index bdb3969b42..8a2d404709 100644
  class ExtensibleKVCache:
      """Growable backing allocation for the KV cache.
  
-@@ -84,6 +158,11 @@ class ExtensibleKVCache:
+@@ -84,6 +170,11 @@ class ExtensibleKVCache:
      layer for block-compact layer-outermost layouts (sized by that layer's
      block stride, possibly padded apart by `pad_kv_cache_segments`), one
      overall for block-outermost. Host-resident tensors live outside it.
@@ -118101,7 +118195,7 @@ index bdb3969b42..8a2d404709 100644
      """
  
      def __init__(
-@@ -91,6 +170,7 @@ class ExtensibleKVCache:
+@@ -91,6 +182,7 @@ class ExtensibleKVCache:
          kv_cache_config: KVCacheConfig,
          device: torch.device,
          layout: KVCacheLayout,
@@ -118109,7 +118203,7 @@ index bdb3969b42..8a2d404709 100644
          export_handle_types: int = 0,
      ):
          tensors = [
-@@ -112,6 +192,10 @@ class ExtensibleKVCache:
+@@ -112,6 +204,10 @@ class ExtensibleKVCache:
          # Memory to keep free while committing before the final sizing, e.g.
          # the profiled activation peak the warmup steps are about to hit.
          self.reserved_headroom_bytes = 0
@@ -118120,7 +118214,7 @@ index bdb3969b42..8a2d404709 100644
          # Largest growth of torch's reservation over a sizing step, which
          # includes fragmentation the allocated peak does not show.
          self.torch_reserve_growth_bytes = 0
-@@ -121,6 +205,30 @@ class ExtensibleKVCache:
+@@ -121,6 +217,30 @@ class ExtensibleKVCache:
          # Bytes torch's caching allocator may reserve, set once the cache is
          # sized; None leaves it unlimited.
          self.torch_memory_limit: int | None = None
@@ -118151,7 +118245,7 @@ index bdb3969b42..8a2d404709 100644
          self._released_torch_memory_limit: int | None = None
          self.buffer = ExtensibleTensor(
              self.size,
-@@ -129,6 +237,7 @@ class ExtensibleKVCache:
+@@ -129,6 +249,7 @@ class ExtensibleKVCache:
                  end - start
                  for start, end in pairwise([*self.segment_offsets, self.size])
              ],
@@ -118159,7 +118253,7 @@ index bdb3969b42..8a2d404709 100644
              export_handle_types=export_handle_types,
          )
  
-@@ -200,8 +309,8 @@ class ExtensibleKVCache:
+@@ -200,8 +321,8 @@ class ExtensibleKVCache:
  
          Grow-only unless shrink is set, which remaps a smaller prefix and
          discards contents. defragment remaps each segment as one driver
@@ -118170,7 +118264,7 @@ index bdb3969b42..8a2d404709 100644
          """
          num_blocks = min(num_blocks, self.capacity_blocks)
          sizes = [num_blocks * stride for stride in self.segment_strides]
-@@ -213,7 +322,7 @@ class ExtensibleKVCache:
+@@ -213,7 +334,7 @@ class ExtensibleKVCache:
              self.num_committed_blocks = 0
          if num_blocks <= self.num_committed_blocks:
              return
@@ -118179,7 +118273,7 @@ index bdb3969b42..8a2d404709 100644
          self.num_committed_blocks = num_blocks
          logger.debug(
              "Committed %d of %d KV cache blocks (%.2f GiB physical).",
-@@ -222,6 +331,167 @@ class ExtensibleKVCache:
+@@ -222,6 +343,167 @@ class ExtensibleKVCache:
              self.physical_bytes / (1 << 30),
          )
  
@@ -118347,7 +118441,7 @@ index bdb3969b42..8a2d404709 100644
      def committed_views(
          self,
          kv_cache_config: KVCacheConfig,
-@@ -386,12 +656,42 @@ class ExtensibleKVCache:
+@@ -386,12 +668,42 @@ class ExtensibleKVCache:
      def set_torch_memory_limit(self, num_bytes: int | None) -> None:
          """Cap what torch's caching allocator reserves on this device, or lift
          the cap (None). At the cap it releases cached segments before growing,
@@ -118393,7 +118487,7 @@ index bdb3969b42..8a2d404709 100644
  
      def free(self) -> None:
          # The process may start another engine, which must not inherit the cap.
-@@ -402,6 +702,31 @@ class ExtensibleKVCache:
+@@ -402,6 +714,31 @@ class ExtensibleKVCache:
          self.num_committed_blocks = 0
  
  
@@ -118425,7 +118519,7 @@ index bdb3969b42..8a2d404709 100644
  def registers_kv_cache_memory(vllm_config: "VllmConfig") -> bool:
      """Whether a KV connector registers the committed KV cache for RDMA, which
      needs each segment backed by one physical chunk."""
-@@ -412,6 +737,25 @@ def registers_kv_cache_memory(vllm_config: "VllmConfig") -> bool:
+@@ -412,6 +749,25 @@ def registers_kv_cache_memory(vllm_config: "VllmConfig") -> bool:
      )
  
  
@@ -118451,7 +118545,7 @@ index bdb3969b42..8a2d404709 100644
  def kv_cache_export_handle_types(vllm_config: "VllmConfig") -> int:
      """Handle types other processes import the KV cache through, for
      `VmmDriver.create`."""
-@@ -496,58 +840,15 @@ def ensure_kv_cache_blocks(runner: "GPUModelRunner", num_blocks: int) -> None:
+@@ -496,58 +852,15 @@ def ensure_kv_cache_blocks(runner: "GPUModelRunner", num_blocks: int) -> None:
          kv_cache.commit(num_blocks)
  
  
@@ -118515,7 +118609,7 @@ index bdb3969b42..8a2d404709 100644
      forward_context = runner.compilation_config.static_forward_context
      committed = kv_cache.committed_views(
          runner.kv_cache_config,
-@@ -601,6 +902,68 @@ def extend_kv_cache(
+@@ -601,6 +914,68 @@ def extend_kv_cache(
              runner.replayssm_block_copy_tensors = get_replayssm_block_copy_tensors(
                  forward_context
              )
@@ -118584,26 +118678,27 @@ index bdb3969b42..8a2d404709 100644
      runner.kv_connector = get_kv_connector(
          runner.vllm_config, runner.kv_caches_by_layer
      )
-@@ -616,6 +979,8 @@ def measure_kv_cache_bytes(
+@@ -616,6 +991,9 @@ def measure_kv_cache_bytes(
      torch_reserve_growth_bytes: int = 0,
      margin_floor_bytes: int = KV_CACHE_MARGIN_FLOOR_BYTES,
      margin_fraction: float = KV_CACHE_MARGIN_FRACTION,
 +    margin_peak_bytes: int | None = None,
 +    keep_reserve_growth: bool = KV_CACHE_KEEP_RESERVE_GROWTH,
++    fragmentation_fraction: float = KV_CACHE_FRAGMENTATION_FRACTION,
  ) -> int:
      """Bytes the KV cache may occupy given the memory measured after warmup.
  
-@@ -623,34 +988,57 @@ def measure_kv_cache_bytes(
+@@ -623,34 +1001,65 @@ def measure_kv_cache_bytes(
      the cache gets the rest of the budget, capped by the device headroom (free
      memory plus the committed prefix) less a margin of
      `max(margin_floor_bytes, margin_fraction * transient_peak_bytes)`. The
 -    larger of transient_peak_bytes and torch_reserve_growth_bytes is then kept
 -    free in full. The margin guards physical memory, so it never reduces an
--    explicit budget that already leaves that much free.
 +    larger of transient_peak_bytes and torch_reserve_growth_bytes (only the
-+    former without keep_reserve_growth) is then kept free in full. The margin
-+    guards physical memory, so it never reduces an explicit budget that
-+    already leaves that much free.
++    former without keep_reserve_growth) is then kept free in full, with
++    fragmentation_fraction of transient_peak_bytes on top for the allocator's
++    fragmentation. The margin guards physical memory, so it never reduces an
+     explicit budget that already leaves that much free.
      """
      non_kv_used = init_free_memory - free_memory - committed_bytes
      headroom = free_memory + committed_bytes
@@ -118616,7 +118711,10 @@ index bdb3969b42..8a2d404709 100644
      available = min(requested_memory - non_kv_used, headroom - margin)
 -    available -= max(transient_peak_bytes, torch_reserve_growth_bytes)
 +    available -= kept_transient_bytes(
-+        transient_peak_bytes, torch_reserve_growth_bytes, keep_reserve_growth
++        transient_peak_bytes,
++        torch_reserve_growth_bytes,
++        keep_reserve_growth,
++        fragmentation_fraction,
 +    )
      return max(available, 0)
  
@@ -118626,11 +118724,15 @@ index bdb3969b42..8a2d404709 100644
 +    transient_peak_bytes: int,
 +    torch_reserve_growth_bytes: int,
 +    keep_reserve_growth: bool = KV_CACHE_KEEP_RESERVE_GROWTH,
++    fragmentation_fraction: float = KV_CACHE_FRAGMENTATION_FRACTION,
 +) -> int:
-+    """Bytes sizing keeps free for transient activations."""
-+    if not keep_reserve_growth:
-+        return transient_peak_bytes
-+    return max(transient_peak_bytes, torch_reserve_growth_bytes)
++    """Bytes sizing keeps free for transient activations: the peak (or the
++    reservation growth when that is kept and larger) plus the allocator's
++    fragmentation allowance."""
++    kept = transient_peak_bytes
++    if keep_reserve_growth:
++        kept = max(transient_peak_bytes, torch_reserve_growth_bytes)
++    return kept + int(transient_peak_bytes * fragmentation_fraction)
 +
 +
 +class _KVCacheMeasurement(NamedTuple):
@@ -118664,7 +118766,7 @@ index bdb3969b42..8a2d404709 100644
      torch.accelerator.synchronize()
      gc.collect()
      torch.accelerator.empty_cache()
-@@ -696,7 +1084,62 @@ def measure_kv_cache_blocks(
+@@ -696,7 +1105,62 @@ def measure_kv_cache_blocks(
          vllm_config.model_config.multimodal_config,
          getattr(vllm_config.parallel_config, "_api_process_count", 1),
      )
@@ -118728,7 +118830,7 @@ index bdb3969b42..8a2d404709 100644
      # Torch may grow into what stays free once the cache is extended, less the
      # memory kept for multimodal IPC and for allocations outside torch.
      left_free = (
-@@ -714,7 +1157,9 @@ def measure_kv_cache_blocks(
+@@ -714,7 +1178,9 @@ def measure_kv_cache_blocks(
          "fit within the requested %s GiB. Torch may reserve up to %s GiB.",
          format_gib(free_memory),
          format_gib(kv_cache.physical_bytes),
@@ -118739,7 +118841,7 @@ index bdb3969b42..8a2d404709 100644
          format_gib(transient_peak),
          format_gib(kv_cache.torch_reserve_growth_bytes),
          num_blocks,
-@@ -725,6 +1170,801 @@ def measure_kv_cache_blocks(
+@@ -725,6 +1191,801 @@ def measure_kv_cache_blocks(
      return num_blocks
  
  
@@ -119541,7 +119643,7 @@ index bdb3969b42..8a2d404709 100644
  # A layerwise weight update holds a layer's checkpoint-format copy while weight
  # processing (format conversion, padding, shuffles) allocates around as much
  # again, or twice that, before the result is copied into place.
-@@ -751,12 +1991,15 @@ def kv_cache_lent_for_weight_update(
+@@ -751,12 +2012,15 @@ def kv_cache_lent_for_weight_update(
      if kv_cache is None:
          yield
          return
@@ -119558,7 +119660,7 @@ index bdb3969b42..8a2d404709 100644
      if torch_memory_limit is not None:
          kv_cache.set_torch_memory_limit(None)
      try:
-@@ -770,6 +2013,8 @@ def kv_cache_lent_for_weight_update(
+@@ -770,6 +2034,8 @@ def kv_cache_lent_for_weight_update(
                  get_kv_transfer_group().restore_kv_caches()
          if torch_memory_limit is not None:
              kv_cache.set_torch_memory_limit(torch_memory_limit)

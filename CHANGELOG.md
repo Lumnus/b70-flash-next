@@ -6,6 +6,12 @@ Versions are `<vLLM base>-b70.<N>`; N increases whenever the patch series change
 
 Nothing yet.
 
+## 0.35.0-b70.8.1: KV sizing fix for the first long prefill
+
+- **Engine:** `Lumnus/vllm` branch `l35` at `da55021e759c49cfd9b96e5f33cb7ee94f958fc1` (one commit on top of b70.8's `61d9f4f8e0`), release branch `b70/v0.35.0-b70.8.1`; the same diff as one patch against stock `v0.35.0` in [`l35/patches/`](l35/patches/); wheel `vllm-0.35.0+b70.l35.gda55021e75`. Kernels and Triton unchanged (`611481e14f`, `cfbcbc6075`).
+- **Engine, KV sizing:** XPU KV sizing keeps half the profiled activation peak free for allocator fragmentation; fixes a torch out-of-memory on the first long prefill of the 4-card D8-8 preset at utilisation 1.0 (the b70.8 cap fix had been proven on 2 cards only). The allowance comes out of the KV cache, so KV token counts are lower than the figures in the tables, which are not re-measured for this release.
+- Release notes: [RELEASE-NOTES-b70.8.1.md](RELEASE-NOTES-b70.8.1.md).
+
 ## 0.35.0-b70.8: the l35 line on vLLM `v0.35.0`, composed W4A8 body, Qwen4-35B-A3B
 
 - **Engine:** `Lumnus/vllm` branch `l35` at `61d9f4f8e0768b73287469960ee184451376cfac`, upstream `v0.35.0` + zhaohb's Qwen4Exp XPU branch + the carried PRs + our changes + vllm #70068, run from the source tree; the same diff as one patch against stock `v0.35.0` in [`l35/patches/`](l35/patches/). Kernels: `Lumnus/vllm-xpu-kernels` branch `l35` at `611481e14f`, wheel `0.1.18+l35.k35h.611481e14`. Triton `3.9.1+gitcfbcbc60.l35`. compute-runtime 26.40.40196.8 + IGC 2.42.6.

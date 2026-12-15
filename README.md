@@ -78,7 +78,7 @@ Two ways to get the engine, both in [INSTALL.md](INSTALL.md): the fork branch, o
 
 1. [Engine page](l35/README.md): the engine, its stack, build and run.
 2. [Model page](l35/models/qwen38-flash-next/meta.md): presets and how to compose other modes. [Qwen3.6-35B-A3B](l35/models/qwen36-35b-a3b/meta.md) · [Qwen3.8-27B](l35/models/qwen38-27b/meta.md) · [Qwen4-35B-A3B](l35/models/qwen4-35b-a3b/meta.md).
-3. [Release notes](RELEASE-NOTES-b70.8.md) · [known limits](l35/docs/known-limits.md) · [stack](l35/docs/stack.md) · [provenance](l35/PROVENANCE.md) · [changelog](CHANGELOG.md) · [credits](docs/credits.md).
+3. [Release notes](RELEASE-NOTES-b70.8.1.md) · [known limits](l35/docs/known-limits.md) · [stack](l35/docs/stack.md) · [provenance](l35/PROVENANCE.md) · [changelog](CHANGELOG.md) · [credits](docs/credits.md).
 4. The engine code: [github.com/Lumnus/vllm](https://github.com/Lumnus/vllm/tree/l35), kernels: [github.com/Lumnus/vllm-xpu-kernels](https://github.com/Lumnus/vllm-xpu-kernels/tree/l35).
 5. The b70.7 kit (vLLM 0.32, [`v0.32/`](v0.32/README.md)) and the l34 reference branch stay where they are.
 
