@@ -63,7 +63,7 @@ The current engine is functionally capable of running even GLM 5.3 Flash and Dee
 
 ## Run
 
-The checkpoints and drafters are on Hugging Face, universal AutoRound / compressed-tensors builds that any INT8/INT4-capable engine loads: [Qwen3.8-Flash-Next-W4A8-AutoRound](https://huggingface.co/Lumnus/Qwen3.8-Flash-Next-W4A8-AutoRound) · [Qwen3.8-Flash-Next-DFlash2-INT8](https://huggingface.co/Lumnus/Qwen3.8-Flash-Next-DFlash2-INT8) · [Qwen4-35B-A3B-W4A8-AutoRound](https://huggingface.co/Lumnus/Qwen4-35B-A3B-W4A8-AutoRound) · [Qwen4-35B-A3B-Dflash2-INT8](https://huggingface.co/Lumnus/Qwen4-35B-A3B-Dflash2-INT8).
+The checkpoints and drafters are on Hugging Face, AutoRound / compressed-tensors builds for any INT8/INT4-capable GPU (the two W4A8 checkpoints carry an [INT8 PLE table](docs/ple-int8.md) the engine has to read): [Qwen3.8-Flash-Next-W4A8-AutoRound](https://huggingface.co/Lumnus/Qwen3.8-Flash-Next-W4A8-AutoRound) · [Qwen3.8-Flash-Next-DFlash2-INT8](https://huggingface.co/Lumnus/Qwen3.8-Flash-Next-DFlash2-INT8) · [Qwen4-35B-A3B-W4A8-AutoRound](https://huggingface.co/Lumnus/Qwen4-35B-A3B-W4A8-AutoRound) · [Qwen4-35B-A3B-Dflash2-INT8](https://huggingface.co/Lumnus/Qwen4-35B-A3B-Dflash2-INT8).
 
 Install the stack and fetch the weights ([INSTALL.md](INSTALL.md)), then:
 
