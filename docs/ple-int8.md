@@ -29,6 +29,23 @@ BF16_PT=/models/qwen3.8-flash-next/W4A16/ple_table_qwen4exp.pt OUT_DIR=/models/q
 BF16_PT=... OUT_DIR=... python3 tools/build_int8_ple.py verify
 ```
 
+Both published checkpoints carry their table ready-made, as `ple_ngram_int8_rowscale.safetensors`:
+[`Lumnus/Qwen3.8-Flash-Next-W4A8-AutoRound`](https://huggingface.co/Lumnus/Qwen3.8-Flash-Next-W4A8-AutoRound) (52.5 GB) and
+[`Lumnus/Qwen4-35B-A3B-W4A8-AutoRound`](https://huggingface.co/Lumnus/Qwen4-35B-A3B-W4A8-AutoRound) (21.1 GB).
+
+The source is the model's standard BF16 table. `ple_table_qwen4exp.pt` above is one packaging of it; Qwen's own 128
+`ngram_embedding.shard_<i>` tensors (`Qwen/Qwen3.8-Flash-Next` @ `de4b8e4`) give the same INT8 file byte for byte
+(sha256 `76427c71…db384c`, checked 2026-12-19). On the l35 line, build from any checkpoint that has the BF16 shards:
+
+```bash
+python -m vllm.models.qwen4_exp.xpu.ple_int8 build <checkpoint> <out.safetensors>
+python -m vllm.models.qwen4_exp.xpu.ple_int8 verify <checkpoint> <out.safetensors>
+```
+
+That builder writes a shorter format tag (`ple-int8-rowscale/v1`), so its header and file sha256 differ from ours; the rows
+are the same format and the l35 loader takes both. Stock vLLM has no loader for this table. To port it to another engine,
+start from `vllm/models/qwen4_exp/xpu/ple_int8.py` in [`Lumnus/vllm`](https://github.com/Lumnus/vllm/tree/l35).
+
 ## Why INT8 per row
 
 Measured on the full BF16 table, stratified sample of 262,041 rows:

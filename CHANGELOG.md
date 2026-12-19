@@ -4,7 +4,7 @@ Versions are `<vLLM base>-b70.<N>`; N increases whenever the patch series change
 
 ## Unreleased
 
-Nothing yet.
+- **Weights:** the INT8 PLE table of Qwen3.8-Flash-Next is now in [`Lumnus/Qwen3.8-Flash-Next-W4A8-AutoRound`](https://huggingface.co/Lumnus/Qwen3.8-Flash-Next-W4A8-AutoRound); INSTALL links it instead of building it. It is built from the model's standard BF16 table: Qwen's own shards give the same file byte for byte ([docs/ple-int8.md](docs/ple-int8.md)).
 
 ## 0.35.0-b70.8.1: KV sizing fix for the first long prefill
 

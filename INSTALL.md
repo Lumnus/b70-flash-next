@@ -171,7 +171,11 @@ hf download Intel/Qwen3.8-Flash-Next-W4A16-AutoRound --revision 4c67bf68 --local
 hf download incoai/Qwen3.8-Flash-Next-DFlash2 --revision a22a1744 --local-dir /models/qwen3.8-flash-next/DFlash2
 hf download Lumnus/Qwen3.8-Flash-Next-W4A8-AutoRound --local-dir /models/qwen3.8-flash-next/Qwen3.8-Flash-Next-W4A8-AutoRound
 hf download Lumnus/Qwen3.8-Flash-Next-DFlash2-INT8 --local-dir /models/qwen3.8-flash-next/DFlash2-w8a8
+mkdir -p /models/qwen3.8-flash-next/int8-ple
+ln -s ../Qwen3.8-Flash-Next-W4A8-AutoRound/ple_ngram_int8_rowscale.safetensors /models/qwen3.8-flash-next/int8-ple/
 ```
+
+The INT8 PLE table every Flash-Next preset reads comes with our W4A8 checkpoint. For the Intel presets alone, download just the table: `hf download Lumnus/Qwen3.8-Flash-Next-W4A8-AutoRound ple_ngram_int8_rowscale.safetensors --local-dir /models/qwen3.8-flash-next/int8-ple`.
 
 Qwen4-35B-A3B (the checkpoint carries its INT8 PLE table, tokenizer and chat template):
 
@@ -185,7 +189,7 @@ ln -s ../W4A8-AutoRound-200/ple_ngram_int8_rowscale.safetensors /models/qwen4-35
 
 The published tokenizer takes the four native reasoning efforts; our serving copy also maps `minimal`, `medium`, `max` and `ultra` onto them.
 
-Derived files, built once from the downloads: the INT8 PLE table (`tools/build_int8_ple.py`, [docs/ple-int8.md](docs/ple-int8.md)) and, instead of downloading it, the 8-bit drafter (`quantize_dflash2_w8a8.py`, see the Flash-Next page; same bytes as `Lumnus/Qwen3.8-Flash-Next-DFlash2-INT8`). The 2-card presets also build an expert store on NVMe at the first start.
+Both downloads can also be built: the INT8 PLE table from the standard BF16 one ([docs/ple-int8.md](docs/ple-int8.md)), and the 8-bit drafter (`quantize_dflash2_w8a8.py`, see the Flash-Next page; same bytes as `Lumnus/Qwen3.8-Flash-Next-DFlash2-INT8`). The 2-card presets also build an expert store on NVMe at the first start.
 
 ## 7. Environment
 

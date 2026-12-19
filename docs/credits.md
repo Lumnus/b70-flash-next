@@ -22,7 +22,7 @@ This work stands on other people's:
    **Minachist** — [`Qwen3.8-Flash-Next-INT4-Mixed-AutoRound`](https://huggingface.co/Minachist/Qwen3.8-Flash-Next-INT4-Mixed-AutoRound),
    whose recalibrated experts are the supported variant.
 4. **devan-carlin** — the [`Qwen3.8-Flash-Next-W4A16`](https://huggingface.co/devan-carlin/Qwen3.8-Flash-Next-W4A16)
-   weights, its BF16 PLE table (every INT8 table here is built from it), and the early community vLLM port of
+   weights, its single-file packaging of the BF16 PLE table (our Flash-Next INT8 table was built from it), and the early community vLLM port of
    the model to XPU (`devan-carlin/vllm@xpu-qwen4exp`).
 5. **TSUMUGI-XE** — [intel/compute-runtime#968](https://github.com/intel/compute-runtime/issues/968), the analysis of
    Level Zero peer residency mirroring device memory into host memory, and the first shim that works around it.

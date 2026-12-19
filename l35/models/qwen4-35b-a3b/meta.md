@@ -17,7 +17,7 @@ All four use the DFlash2 drafter (RadixArk, 7 draft tokens) quantised to W8A8, a
 
 | | |
 |---|---|
-| weights | our W4A8 AutoRound-200 checkpoint, [`Lumnus/Qwen4-35B-A3B-W4A8-AutoRound`](https://huggingface.co/Lumnus/Qwen4-35B-A3B-W4A8-AutoRound) (`W4A8-AutoRound-200` in the presets), 24 GB own files and 60 GB with the PLE table |
+| weights | our W4A8 AutoRound-200 checkpoint, [`Lumnus/Qwen4-35B-A3B-W4A8-AutoRound`](https://huggingface.co/Lumnus/Qwen4-35B-A3B-W4A8-AutoRound) (`W4A8-AutoRound-200` in the presets), 42.9 GB, of which 21.1 GB is the INT8 PLE table |
 | drafter | [`Lumnus/Qwen4-35B-A3B-Dflash2-INT8`](https://huggingface.co/Lumnus/Qwen4-35B-A3B-Dflash2-INT8): `dflash2-radixark-cb9d9b2`, W8A8 by round-to-nearest (790,326,352 B to 523,148,344 B) |
 | engine | the l35 line; `--reasoning-parser qwen4 --tool-call-parser qwen4` |
 | chat template | the checkpoint's own, with an effort-map tokenizer directory: `none` / `minimal` / `low` / `medium` / `high` / `xhigh` / `max` each answer HTTP 200 |
